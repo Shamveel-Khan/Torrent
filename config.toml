@@ -1,0 +1,41 @@
+[file]
+chunk_size = 262144            # 256 KiB (fixed by the proposal)
+default_size_mb = 50
+seed_value = 1                 # deterministic pseudo-random test file
+
+[tracker]
+host = "0.0.0.0"
+port = 5000
+announce_interval = 15         # seconds, heartbeat
+peer_timeout = 45              # remove peer if silent this long
+max_peers_returned = 30
+
+[peer]
+listen_port = 6881
+max_connections = 8
+min_connections = 4
+pipeline_depth = 5             # outstanding REQUESTs per connection
+request_timeout = 10           # seconds before re-request
+random_first_count = 4         # pieces chosen randomly before rarest-first
+reconnect_interval = 5
+corrupt_prob = 0.0             # fault injection: probability a served PIECE is corrupted
+
+[rates]                        # Mbps, from the proposal
+seed_upload = 20
+peer_upload = 5
+
+[experiment]
+n_values = [2, 4, 8, 16]
+reps = 3
+conditions = [                 # applied on the transit link
+  { name = "base",      rtt_ms = 20,  loss_pct = 0 },
+  { name = "rtt100",    rtt_ms = 100, loss_pct = 0 },
+  { name = "rtt200",    rtt_ms = 200, loss_pct = 0 },
+  { name = "loss2",     rtt_ms = 20,  loss_pct = 2 },
+  { name = "loss5",     rtt_ms = 20,  loss_pct = 5 },
+]
+quick_file_mb = 10             # "--quick" uses this size to finish runs ~5x faster
+
+[mininet]
+switch = "ovs"
+transit_netem_limit = 1000
