@@ -4,6 +4,7 @@ import { plotLayout, readCssVar } from "../components/charts.js";
 import { SwarmGraph } from "../components/graph.js";
 import { icon } from "../components/icons.js";
 import { showToast } from "../components/toast.js";
+import { confirmAction, escapeHtml } from "../components/overlay.js";
 
 let unsub = null;
 let graph = null;
@@ -223,7 +224,7 @@ function renderDrawer(snap) {
       <div><span>Hash Fails</span><b>${d.hash_fail}</b></div>
       <div><span>Re-requests</span><b>${d.rerequests}</b></div>
     </div>
-    ${canKill ? `<button id="drawer-kill-btn" class="btn btn-danger" style="width:100%;margin:12px 0;">${icon("skull", 14)}<span>Kill ${d.node}</span></button>` : ""}
+    ${canKill ? `<button id="drawer-kill-btn" class="btn btn-danger drawer-kill">${icon("skull", 14)}<span>Kill ${escapeHtml(d.node)}</span></button>` : ""}
     <div class="meta-label" style="margin-top:12px;">Neighbours (${(d.conns || []).length})</div>
     <div class="conn-list">${conns || '<div class="small-text">No active peer links</div>'}</div>
   `;
@@ -231,6 +232,12 @@ function renderDrawer(snap) {
   const killBtn = document.getElementById("drawer-kill-btn");
   if (killBtn) {
     killBtn.addEventListener("click", async () => {
+      const confirmed = await confirmAction({
+        title: `Kill ${d.node}?`,
+        message: `This disconnects ${d.node}. Remaining peers continue and the run record will show the fault.`,
+        confirmLabel: `Kill ${d.node}`,
+      });
+      if (!confirmed) return;
       killBtn.disabled = true;
       const r = await apiPost("/api/run/kill-peer", { peer_id: d.node });
       showToast(r.ok ? `Killed ${d.node}` : (r.error || "Kill failed"), r.ok ? "red" : "amber");

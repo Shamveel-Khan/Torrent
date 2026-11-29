@@ -205,8 +205,8 @@ function renderRoute() {
     console.error(`Error mounting view "${route}":`, err);
     container.innerHTML = `
       <div class="empty-state">
-        <p style="color:var(--sig-coral);font-weight:600;">Failed to load view: <code>${route}</code></p>
-        <pre class="mono small-text" style="text-align:left;max-width:600px;margin:12px auto;">${err.stack || err.message}</pre>
+        <p class="error-message">This workspace view could not be opened.</p>
+        <p class="small-text">Try returning to the workspace, then reload if the problem persists.</p>
       </div>`;
   }
 }

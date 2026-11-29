@@ -24,6 +24,10 @@ a { color: inherit; }
 .tabular { font-variant-numeric: tabular-nums; }
 .hidden { display: none !important; }
 .small-text { font-size: 12px; color: var(--ink-secondary); }
+.run-id { word-break: break-all; }
+.sidebar-home { width:100%; justify-content:flex-start; margin-top:10px; padding:6px 8px; font-size:12px; }
+.error-message { color: var(--sig-coral); font-weight: 600; }
+:focus-visible { outline: 2px solid var(--sig-teal); outline-offset: 2px; }
 
 /* ============================================================================
    BUTTONS, BADGES, PILLS & CONTROLS
@@ -60,6 +64,11 @@ a { color: inherit; }
   border-color: var(--sig-teal);
   font-weight: 600;
 }
+.confirm-backdrop { position:fixed; inset:0; z-index:10000; display:grid; place-items:center; padding:20px; background:rgba(8,16,22,.72); }
+.confirm-dialog { width:min(100%, 420px); padding:24px; border:1px solid var(--border-focus); border-radius:8px; background:var(--bg-surface); box-shadow:var(--shadow-md); }
+.confirm-dialog h2 { margin:0 0 8px; font-size:20px; }
+.confirm-dialog p { margin:0; color:var(--ink-secondary); }
+.confirm-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:24px; }
 .btn-primary:hover:not(:disabled) {
   background: var(--sig-teal);
   border-color: var(--sig-teal);
@@ -757,8 +766,9 @@ pre.mono {
 .portal-item:hover {
   border-color: var(--sig-teal);
   background: var(--bg-surface-hover);
-  transform: translateY(-2px);
 }
+.pathway-link { color:var(--sig-teal); text-decoration:none; font-size:12px; font-weight:600; }
+.landing-section-last { border-bottom:none; }
 .portal-top {
   display: flex;
   align-items: center;
@@ -819,6 +829,7 @@ pre.mono {
   max-width: 360px;
   animation: slideInRight 180ms var(--ease-lab);
 }
+.toast-content { display:inline-flex; align-items:center; gap:8px; }
 .toast.toast-green  { border-left-color: var(--sig-emerald); }
 .toast.toast-red    { border-left-color: var(--sig-coral); }
 .toast.toast-amber  { border-left-color: var(--sig-amber); }
@@ -872,6 +883,8 @@ pre.mono {
     box-shadow: var(--shadow-md);
   }
   .wb-sidebar.mobile-open { transform: translateX(0); }
+  .wb-nav-backdrop { display:block; position:absolute; inset:0; z-index:49; border:0; background:rgba(8,16,22,.62); opacity:0; pointer-events:none; }
+  .wb-nav-backdrop.visible { opacity:1; pointer-events:auto; }
   .wb-sidebar.mobile-open .sidebar-section-label,
   .wb-sidebar.mobile-open .nav-text,
   .wb-sidebar.mobile-open .sidebar-footer { display: block; }
@@ -882,6 +895,8 @@ pre.mono {
   .landing-container { padding: 0 16px; }
   .main-content { padding: 14px; }
 }
+
+@media (min-width: 641px) { .wb-nav-backdrop { display:none; } }
 
 /* ============================================================================
    PHASE 2–4 WORKBENCH INSTRUMENT LAYOUTS
@@ -971,6 +986,7 @@ pre.mono {
   padding: 14px;
   overflow-y: auto;
 }
+.drawer-kill { width:100%; margin:12px 0; }
 .drawer-kv {
   display: flex;
   flex-direction: column;

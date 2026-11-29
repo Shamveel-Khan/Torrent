@@ -3,19 +3,29 @@ import { icon } from "./icons.js";
 
 export const NAV_GROUPS = [
   {
-    label: "Telemetry",
+    label: "Observe",
     items: [
       { route: "live", path: "/live", label: "Live Swarm", icon: "activity" },
       { route: "chunks", path: "/chunks", label: "Chunk Map", icon: "grid" },
       { route: "metrics", path: "/metrics", label: "Metrics", icon: "chart" },
-      { route: "inspector", path: "/inspector", label: "Inspector", icon: "terminal" },
     ],
   },
   {
-    label: "Lab & Control",
+    label: "Explain",
     items: [
       { route: "topology", path: "/topology", label: "Topology", icon: "network" },
+      { route: "inspector", path: "/inspector", label: "Protocol Inspector", icon: "terminal" },
+    ],
+  },
+  {
+    label: "Operate",
+    items: [
       { route: "control", path: "/control", label: "Run Control", icon: "sliders" },
+    ],
+  },
+  {
+    label: "Evaluate",
+    items: [
       { route: "results", path: "/results", label: "Results", icon: "database" },
       { route: "evidence", path: "/evidence", label: "Evidence", icon: "folder" },
     ],
@@ -33,12 +43,8 @@ export function renderLandingShell(root, { navigate, onQuickDemo, onToggleTheme,
             <span id="backend-badge" class="badge badge-amber">EMULATED</span>
           </a>
           <nav class="landing-nav-links" aria-label="Workbench navigation">
-            <a href="/live" data-nav="/live">Live Swarm</a>
-            <a href="/chunks" data-nav="/chunks">Chunks</a>
-            <a href="/inspector" data-nav="/inspector">Inspector</a>
-            <a href="/topology" data-nav="/topology">Topology</a>
-            <a href="/control" data-nav="/control">Control</a>
-            <a href="/results" data-nav="/results">Results</a>
+            <a href="#how-it-works">How it works</a>
+            <a href="/live" data-nav="/live">Explore workspace</a>
           </nav>
           <div class="landing-nav-actions">
             <button id="btn-theme" class="btn btn-ghost" title="Toggle Theme">
@@ -47,7 +53,7 @@ export function renderLandingShell(root, { navigate, onQuickDemo, onToggleTheme,
             </button>
             <button id="btn-quick-poc" class="btn btn-primary">
               ${icon("zap", 14)}
-              <span>Quick Demo</span>
+              <span>Run 10 MB demo</span>
             </button>
             <a href="/live" data-nav="/live" class="btn">
               <span>Workbench</span>
@@ -88,13 +94,12 @@ export function renderWorkbenchShell(root, { route, navigate, onQuickDemo, onTog
             <span>P2P Swarm</span>
           </a>
           <span id="backend-badge" class="badge badge-amber">EMULATED</span>
-          <span id="status-pill" class="pill pill-idle"><span class="status-dot"></span><span>IDLE</span></span>
+          <span id="status-pill" class="pill pill-idle" role="status" aria-live="polite"><span class="status-dot"></span><span>IDLE</span></span>
           <span id="elapsed-timer" class="timer">0.0 s</span>
         </div>
         <div class="wb-topbar-right">
-          <button id="btn-quick-poc" class="btn btn-primary" title="Launch 8-peer P2P quick run (10 MB)">
-            ${icon("zap", 14)}
-            <span>Quick Demo</span>
+          <button id="header-context-action" class="btn btn-primary" data-nav="/control">
+            <span>Configure run</span>
           </button>
           <button id="btn-demo-mode" class="btn" title="Full-screen Presentation Mode">
             ${icon("maximize", 14)}
@@ -115,12 +120,13 @@ export function renderWorkbenchShell(root, { route, navigate, onQuickDemo, onTog
       </div>
 
       <div class="wb-workspace">
+        <button id="wb-nav-backdrop" class="wb-nav-backdrop" aria-label="Close navigation"></button>
         <aside id="wb-sidebar" class="wb-sidebar">
           ${navHtml}
           <div class="sidebar-footer">
             <div class="meta-label">Active Run</div>
-            <div id="sidebar-run-id" class="mono small-text" style="word-break:break-all;">None</div>
-            <a href="/" data-nav="/" class="btn btn-ghost" style="width:100%;justify-content:flex-start;margin-top:10px;padding:6px 8px;font-size:12px;">
+            <div id="sidebar-run-id" class="mono small-text run-id">None</div>
+            <a href="/" data-nav="/" class="btn btn-ghost sidebar-home">
               ${icon("compass", 14)}
               <span>Overview / Home</span>
             </a>
@@ -136,9 +142,23 @@ export function renderWorkbenchShell(root, { route, navigate, onQuickDemo, onTog
   const mobileBtn = document.getElementById("btn-mobile-nav");
   const sidebar = document.getElementById("wb-sidebar");
   if (mobileBtn && sidebar) {
-    mobileBtn.addEventListener("click", () => sidebar.classList.toggle("mobile-open"));
+    const backdrop = document.getElementById("wb-nav-backdrop");
+    const closeNav = () => {
+      sidebar.classList.remove("mobile-open");
+      backdrop?.classList.remove("visible");
+      mobileBtn.setAttribute("aria-expanded", "false");
+      mobileBtn.focus();
+    };
+    mobileBtn.setAttribute("aria-expanded", "false");
+    mobileBtn.addEventListener("click", () => {
+      const open = sidebar.classList.toggle("mobile-open");
+      backdrop?.classList.toggle("visible", open);
+      mobileBtn.setAttribute("aria-expanded", String(open));
+    });
+    backdrop?.addEventListener("click", closeNav);
+    document.addEventListener("keydown", (event) => { if (event.key === "Escape" && sidebar.classList.contains("mobile-open")) closeNav(); });
     sidebar.querySelectorAll("a[data-nav]").forEach((a) => {
-      a.addEventListener("click", () => sidebar.classList.remove("mobile-open"));
+      a.addEventListener("click", closeNav);
     });
   }
 
@@ -158,6 +178,9 @@ function bindCommonShellEvents(root, { navigate, onQuickDemo, onToggleTheme }) {
 
   const quickBtn = document.getElementById("btn-quick-poc");
   if (quickBtn) quickBtn.addEventListener("click", () => onQuickDemo(quickBtn));
+
+  const contextAction = document.getElementById("header-context-action");
+  if (contextAction) contextAction.addEventListener("click", () => navigate(contextAction.dataset.nav || "/control"));
 
   const themeBtn = document.getElementById("btn-theme");
   if (themeBtn) themeBtn.addEventListener("click", onToggleTheme);
@@ -183,6 +206,12 @@ export function syncShellMetrics(snap, config) {
   }
   if (timer) timer.textContent = `${(snap.elapsed_s || 0).toFixed(1)} s`;
   if (runIdEl) runIdEl.textContent = snap.run_id || "None";
+  const contextAction = document.getElementById("header-context-action");
+  if (contextAction) {
+    const action = st === "running" ? ["View live run", "/live"] : st === "finished" ? ["Review result", "/results"] : ["Configure run", "/control"];
+    contextAction.textContent = action[0];
+    contextAction.dataset.nav = action[1];
+  }
 
   const nodes = Object.values(snap.nodes || {});
   const leechers = nodes.filter((n) => n.node.startsWith("l"));

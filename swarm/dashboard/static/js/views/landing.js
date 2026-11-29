@@ -7,15 +7,11 @@ import { showToast } from "../components/toast.js";
 let unsub = null;
 let drawTheoryFn = null;
 
-const PORTALS = [
-  { route: "/live", title: "Live Swarm", icon: "activity", desc: "Real-time D3 topology graph, particle traffic flow, and peer inspector drawer." },
-  { route: "/chunks", title: "Chunk Map", icon: "grid", desc: "256 KiB bitfield waterfall, source attribution, and rarest-first spectrum." },
-  { route: "/metrics", title: "Metrics", icon: "chart", desc: "Upload contribution, seed-share decay, and live peer completion race." },
-  { route: "/inspector", title: "Protocol Inspector", icon: "terminal", desc: "Live wire-frame analyzer for HANDSHAKE, BITFIELD, REQUEST, PIECE, HAVE." },
-  { route: "/topology", title: "Topology", icon: "network", desc: "3-subnet routed blueprint (R1/R2), IP tables, and Mininet traceroute console." },
-  { route: "/control", title: "Run Control", icon: "sliders", desc: "Launch P2P/CS runs, POC auto-kill demos, fault injection, and matrix batches." },
-  { route: "/results", title: "Results", icon: "database", desc: "Measured vs Kurose-Ross theory bounds, CSV ledger, and historical run replay." },
-  { route: "/evidence", title: "Evidence", icon: "folder", desc: "Submission readiness checklist, .pcapng captures, and Wireshark Lua dissector." },
+const PATHWAYS = [
+  { route: "/live", title: "Watch a run", pages: "Live Swarm · Chunk Map · Metrics", desc: "Follow transfer paths, piece ownership, and peer progress as the swarm changes." },
+  { route: "/inspector", title: "Inspect the protocol", pages: "Protocol Inspector · Topology", desc: "Read binary frames alongside the routed conditions that shape them." },
+  { route: "/control", title: "Configure an experiment", pages: "Run Control", desc: "Choose mode, swarm size, network conditions, and fault injection deliberately." },
+  { route: "/evidence", title: "Validate evidence", pages: "Results · Evidence", desc: "Compare measured behavior with theory and package the supporting artifacts." },
 ];
 
 export function mount(container, store, ctx) {
@@ -33,39 +29,33 @@ export function mount(container, store, ctx) {
         <div class="hero-grid">
           <div>
             <div class="eyebrow">
-              <span>CS3001 COMPUTER NETWORKS</span>
-              <span>·</span>
-              <span>P2P SWARM INSTRUMENT</span>
+              <span>Network distribution observatory</span>
             </div>
-            <h1 class="hero-title">Peer-to-Peer Swarm Distribution, Instrumented.</h1>
+            <h1 class="hero-title">Observe how a file becomes a swarm.</h1>
             <p class="hero-subtitle">
-              A custom TCP BitTorrent-style protocol with rarest-first piece selection, SHA-256 verification, and dual execution across routed Mininet topologies and local emulation.
+              A local observability surface for a BitTorrent-style distribution experiment. Run it, watch peers exchange verified pieces, and preserve the evidence behind each result.
             </p>
             <div class="hero-actions">
               <button id="landing-quick-demo" class="btn btn-primary btn-lg">
                 ${icon("zap", 16)}
-                <span>Launch Live P2P Demo</span>
+                <span>Run 10 MB demo</span>
               </button>
               <a href="/live" data-nav="/live" class="btn btn-lg">
-                <span>Open Workbench</span>
+                <span>Explore workspace</span>
                 ${icon("arrowRight", 16)}
-              </a>
-              <a href="/control" data-nav="/control" class="btn btn-ghost btn-lg">
-                ${icon("sliders", 15)}
-                <span>Configure Run</span>
               </a>
             </div>
             <div class="hero-spec-strip">
               <div>
-                <div class="spec-item-label">Chunk Framing</div>
+              <div class="spec-item-label">Chunk size</div>
                 <div class="spec-item-val">${chunkKb} KiB · SHA-256</div>
               </div>
               <div>
-                <div class="spec-item-label">Link Capacities</div>
+              <div class="spec-item-label">Seed / peer capacity</div>
                 <div class="spec-item-val">Seed ${uSeed} / Peer ${uPeer} Mbps</div>
               </div>
               <div>
-                <div class="spec-item-label">Active Backend</div>
+              <div class="spec-item-label">Active backend</div>
                 <div class="spec-item-val" id="landing-backend-label">${isMn ? "Mininet (tc netem)" : "Emulation (Mathis)"}</div>
               </div>
             </div>
@@ -74,7 +64,7 @@ export function mount(container, store, ctx) {
           <!-- Architectural Schematic Preview -->
           <div class="hero-schematic-panel">
             <div class="panel-chrome-bar">
-              <span>TOPOLOGY · 3-SUBNET ROUTED MODEL</span>
+              <span>Distribution map · three routed subnets</span>
               <span id="landing-live-status" class="mono">IDLE</span>
             </div>
             <div class="schematic-svg-wrap">
@@ -125,9 +115,9 @@ export function mount(container, store, ctx) {
               </svg>
             </div>
             <div class="schematic-footer">
-              <span id="landing-recorded-runs" class="mono">Checking recorded runs…</span>
+              <span id="landing-recorded-runs" class="mono">Waiting for telemetry…</span>
               <a href="/topology" data-nav="/topology" style="color:var(--sig-teal);text-decoration:none;font-weight:500;">
-                Inspect routing &amp; traceroute →
+                Inspect routing and traceroute
               </a>
             </div>
           </div>
@@ -135,13 +125,13 @@ export function mount(container, store, ctx) {
       </section>
 
       <!-- ==================== INTERACTIVE THEORY EXPLORER ==================== -->
-      <section class="landing-section">
+      <section id="how-it-works" class="landing-section">
         <div class="section-header">
           <div>
-            <div class="section-kicker">Analytical Model · Kurose &amp; Ross</div>
-            <h2 class="section-title">Why P2P Scales Where Client-Server Bottlenecks</h2>
+            <div class="section-kicker">Theory instrument</div>
+            <h2 class="section-title">How does peer participation change distribution time?</h2>
             <p class="section-desc">
-              Explore theoretical distribution time bounds for your configured upload rates (<span class="mono">u_s = ${uSeed} Mbps</span>, <span class="mono">u_i = ${uPeer} Mbps</span>). Client-Server grows linearly with <span class="mono">N</span>; P2P self-scales as leechers become uploaders.
+              Explore Kurose-Ross distribution-time bounds for the configured upload rates. Theory only; measured values appear in Results.
             </p>
           </div>
           <a href="/results" data-nav="/results" class="btn">
@@ -195,60 +185,57 @@ export function mount(container, store, ctx) {
         </div>
       </section>
 
-      <!-- ==================== ARCHITECTURE PILLARS ==================== -->
+      <!-- ==================== DISTRIBUTION NARRATIVE ==================== -->
       <section class="landing-section">
         <div class="section-header">
           <div>
-            <div class="section-kicker">System Design</div>
-            <h2 class="section-title">Three Core Subsystems</h2>
+            <div class="section-kicker">How distribution changes</div>
+            <h2 class="section-title">From origin delivery to verified completion</h2>
           </div>
         </div>
         <div class="pillars-grid">
           <div class="pillar-col">
-            <div class="pillar-num">01 / WIRE PROTOCOL</div>
-            <h3 class="pillar-title">Length-Prefixed Binary TCP</h3>
+            <div class="pillar-num">Origin delivery</div>
+            <h3 class="pillar-title">The seed starts the first pieces</h3>
             <p class="pillar-text">
-              Every peer communicates over async TCP sockets using <code>[4B len][1B type][payload]</code> frames (<code>HANDSHAKE</code>, <code>BITFIELD</code>, <code>REQUEST</code>, <code>PIECE</code>, <code>HAVE</code>) with a matching Wireshark Lua dissector.
+              Tracker discovery and binary TCP frames establish the initial delivery paths.
             </p>
-            <a href="/inspector" data-nav="/inspector" class="small-text" style="color:var(--sig-teal);text-decoration:none;font-weight:600;">Open Protocol Inspector →</a>
+            <a href="/inspector" data-nav="/inspector" class="pathway-link">Open Protocol Inspector</a>
           </div>
           <div class="pillar-col">
-            <div class="pillar-num">02 / PIECE ENGINE</div>
-            <h3 class="pillar-title">Rarest-First &amp; SHA-256 Integrity</h3>
+            <div class="pillar-num">Swarm replication</div>
+            <h3 class="pillar-title">Peers become sources</h3>
             <p class="pillar-text">
-              Peers fetch 4 random pieces to bootstrap, then switch to rarest-first selection across pipelined requests (<code>depth=5</code>). Corrupted chunks fail SHA-256 verification and trigger automatic re-requests.
+              Rarest-first selection spreads availability while upload contribution moves beyond the seed.
             </p>
-            <a href="/chunks" data-nav="/chunks" class="small-text" style="color:var(--sig-teal);text-decoration:none;font-weight:600;">Open Chunk Map →</a>
+            <a href="/chunks" data-nav="/chunks" class="pathway-link">Open Chunk Map</a>
           </div>
           <div class="pillar-col">
-            <div class="pillar-num">03 / DUAL BACKENDS</div>
-            <h3 class="pillar-title">Mininet &amp; Local Emulation</h3>
+            <div class="pillar-num">Verified completion</div>
+            <h3 class="pillar-title">Evidence survives the run</h3>
             <p class="pillar-text">
-              Run real Linux network namespaces, OVS switches, and <code>tc netem</code> transit impairments via Mininet, or run cross-platform locally with per-connection RTT queues and Mathis loss shaping.
+              SHA-256 checks, retries, metrics, captures, and recorded rows make outcomes inspectable.
             </p>
-            <a href="/control" data-nav="/control" class="small-text" style="color:var(--sig-teal);text-decoration:none;font-weight:600;">Open Run Control →</a>
+            <a href="/results" data-nav="/results" class="pathway-link">Review Results</a>
           </div>
         </div>
       </section>
 
-      <!-- ==================== WORKBENCH DIRECTORY ==================== -->
-      <section class="landing-section" style="border-bottom:none;">
+      <!-- ==================== WORKSPACE GUIDE ==================== -->
+      <section class="landing-section landing-section-last">
         <div class="section-header">
           <div>
-            <div class="section-kicker">Workbench Modules</div>
-            <h2 class="section-title">Dedicated Views for Every Layer</h2>
+            <div class="section-kicker">Workspace guide</div>
+            <h2 class="section-title">Choose the task in front of you</h2>
           </div>
         </div>
         <div class="portal-grid">
-          ${PORTALS.map((p) => `
+          ${PATHWAYS.map((p) => `
             <a href="${p.route}" data-nav="${p.route}" class="portal-item">
               <div>
-                <div class="portal-top">
-                  ${icon(p.icon, 18)}
-                  <span class="portal-route">${p.route}</span>
-                </div>
                 <h3 class="portal-name">${p.title}</h3>
                 <p class="portal-desc">${p.desc}</p>
+                <span class="portal-route">${p.pages}</span>
               </div>
             </a>
           `).join("")}

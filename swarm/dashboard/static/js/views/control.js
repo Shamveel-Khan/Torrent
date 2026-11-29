@@ -2,6 +2,7 @@
 import { apiGet, apiPost } from "../api.js";
 import { icon } from "../components/icons.js";
 import { showToast } from "../components/toast.js";
+import { confirmAction } from "../components/overlay.js";
 
 let unsub = null;
 let pollTimer = null;
@@ -232,11 +233,13 @@ export function mount(container, store, ctx) {
   );
 
   document.getElementById("btn-stop").addEventListener("click", async () => {
+    if (!await confirmAction({ title: "Stop active run?", message: "Collection stops now. Recorded telemetry remains available for review.", confirmLabel: "Stop run" })) return;
     await apiPost("/api/run/stop");
     showToast("Stop requested", "amber");
   });
 
   document.getElementById("btn-kill-rand").addEventListener("click", async () => {
+    if (!await confirmAction({ title: "Kill a random peer?", message: "One active leecher will disconnect. Remaining peers continue the run.", confirmLabel: "Kill peer" })) return;
     const r = await apiPost("/api/run/kill-peer", { peer_id: "random" });
     showToast(r.ok ? `Killed ${r.peer_id}` : (r.error || "No active peers"), r.ok ? "red" : "amber");
   });
@@ -244,6 +247,7 @@ export function mount(container, store, ctx) {
   document.getElementById("btn-kill-one").addEventListener("click", async () => {
     const pid = document.getElementById("kill-id").value.trim();
     if (!pid) return;
+    if (!await confirmAction({ title: `Kill ${pid}?`, message: `This disconnects ${pid}. Remaining peers continue the run.`, confirmLabel: `Kill ${pid}` })) return;
     const r = await apiPost("/api/run/kill-peer", { peer_id: pid });
     showToast(r.ok ? `Killed ${pid}` : (r.error || "Kill failed"), r.ok ? "red" : "amber");
   });
@@ -303,6 +307,7 @@ export function mount(container, store, ctx) {
     chipsEl.querySelectorAll(".kill-chip").forEach((btn) => {
       btn.addEventListener("click", async () => {
         const pid = btn.dataset.peer;
+        if (!await confirmAction({ title: `Kill ${pid}?`, message: `This disconnects ${pid}. Remaining peers continue the run.`, confirmLabel: `Kill ${pid}` })) return;
         const r = await apiPost("/api/run/kill-peer", { peer_id: pid });
         showToast(r.ok ? `Killed ${pid}` : (r.error || "Kill failed"), r.ok ? "red" : "amber");
       });
