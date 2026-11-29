@@ -1,3 +1,6 @@
 run_id,backend,mode,n,cond,rtt_ms,loss_pct,rep,file_mb,dist_time_s,mean_peer_time_s,mean_peer_throughput_mbps,seed_up_bytes,total_up_bytes,seed_share,hash_fail,rerequests,killed_peers,started_at
 emulation_p2p_n8_base_r1,emulation,p2p,8,base,20,0,1,10,12.971,12.18,6.895,32243712,84934656,0.3796,0,4,,1795697612.705
 emulation_cs_n4_base_r1,emulation,cs,4,base,20,0,1,10,16.289,15.874,5.295,41943040,41943040,1.0,0,0,,1795698193.563
+emulation_p2p_n8_base_1795699392,emulation,p2p,8,base,20,0,1,10,13.569,13.025,6.447,32243712,84410368,0.382,0,2,,1795699392.418
+emulation_p2p_n8_base_1795699490,emulation,p2p,8,base,20,0,1,10,13.259,11.838,7.106,29884416,77332480,0.3864,0,0,l11,1795699490.718
+emulation_p2p_n8_base_1795943453,emulation,p2p,8,base,20,0,1,10,13.901,11.272,7.543,31719424,87818240,0.3612,0,15,,1795943453.228

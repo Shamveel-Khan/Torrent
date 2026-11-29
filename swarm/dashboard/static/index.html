@@ -3,57 +3,15 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>P2P Swarm — Live Network Operations Dashboard</title>
+  <title>P2P Swarm — Network Operations &amp; Telemetry Lab</title>
+  <link rel="stylesheet" href="/static/css/tokens.css" />
   <link rel="stylesheet" href="/static/css/app.css" />
+  <!-- Vendored offline globals must load before ES module entry -->
   <script src="/static/vendor/d3.v7.min.js"></script>
   <script src="/static/vendor/plotly-basic.min.js"></script>
 </head>
 <body>
-  <div id="app" class="app-shell">
-    <header class="topbar">
-      <div class="topbar-left">
-        <span class="brand-dot"></span>
-        <h1 class="brand-title">P2P Swarm</h1>
-        <span id="backend-badge" class="badge badge-amber">EMULATED</span>
-        <span id="status-pill" class="pill pill-idle">IDLE</span>
-        <span id="elapsed-timer" class="mono timer">00.0 s</span>
-      </div>
-      <div class="topbar-right">
-        <button id="btn-demo-mode" class="btn btn-ghost" title="Full-screen Demo Mode">Demo Mode</button>
-        <button id="btn-theme" class="btn btn-ghost" title="Toggle Light/Dark Theme">Light</button>
-      </div>
-    </header>
-
-    <div id="demo-kpis" class="demo-kpis hidden">
-      <div class="kpi-card"><span class="kpi-label">Elapsed</span><span id="kpi-elapsed" class="kpi-val mono">0.0 s</span></div>
-      <div class="kpi-card"><span class="kpi-label">Completed</span><span id="kpi-completed" class="kpi-val mono">0 / 0</span></div>
-      <div class="kpi-card"><span class="kpi-label">Aggregate Rate</span><span id="kpi-rate" class="kpi-val mono">0.0 Mbps</span></div>
-      <div class="kpi-card"><span class="kpi-label">Seed Share</span><span id="kpi-seed-share" class="kpi-val mono">100%</span></div>
-      <button id="btn-exit-demo" class="btn btn-primary">Exit Demo</button>
-    </div>
-
-    <div class="workspace">
-      <aside class="sidebar">
-        <nav class="nav-list">
-          <a href="#/live" class="nav-item" data-route="live">Live Swarm</a>
-          <a href="#/chunks" class="nav-item" data-route="chunks">Chunk Map</a>
-          <a href="#/topology" class="nav-item" data-route="topology">Topology</a>
-          <a href="#/metrics" class="nav-item" data-route="metrics">Metrics</a>
-          <a href="#/inspector" class="nav-item" data-route="inspector">Protocol Inspector</a>
-          <a href="#/control" class="nav-item" data-route="control">Control</a>
-          <a href="#/results" class="nav-item" data-route="results">Results</a>
-          <a href="#/evidence" class="nav-item" data-route="evidence">Evidence</a>
-        </nav>
-        <div class="sidebar-footer">
-          <div class="meta-label">Active Run</div>
-          <div id="sidebar-run-id" class="mono small-text">None</div>
-        </div>
-      </aside>
-
-      <main id="view-container" class="main-content"></main>
-    </div>
-  </div>
-
+  <div id="app-root"></div>
   <div id="toast-container" class="toast-container"></div>
   <script type="module" src="/static/js/main.js"></script>
 </body>

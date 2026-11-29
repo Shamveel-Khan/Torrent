@@ -131,6 +131,14 @@ def create_dashboard_app(cfg: AppConfig, backend_name: str = "emulation") -> Fla
     controller = DashboardController(cfg, backend_name, collector)
 
     @app.get("/")
+    @app.get("/live")
+    @app.get("/chunks")
+    @app.get("/metrics")
+    @app.get("/inspector")
+    @app.get("/topology")
+    @app.get("/control")
+    @app.get("/results")
+    @app.get("/evidence")
     def index():
         return send_from_directory(STATIC_DIR, "index.html")
 

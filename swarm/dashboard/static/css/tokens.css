@@ -1,0 +1,111 @@
+/* Precision Signal Lab — Dual-Polarity Design Tokens
+ * Dark:  Oscilloscope Slate (default)
+ * Light: Technical Blueprint
+ */
+
+:root,
+[data-theme="dark"] {
+  --bg-canvas: #0b0d10;
+  --bg-surface: #12151b;
+  --bg-surface-hover: #171b23;
+  --bg-sunken: #08090c;
+  --border-hair: #1f242d;
+  --border-focus: #343d4c;
+
+  --ink-primary: #eceff4;
+  --ink-secondary: #9ba3b0;
+  --ink-muted: #5c6473;
+
+  --sig-teal: #2dd4bf;
+  --sig-teal-dim: rgba(45, 212, 191, 0.12);
+  --sig-teal-line: rgba(45, 212, 191, 0.35);
+
+  --sig-amber: #f59e0b;
+  --sig-amber-dim: rgba(245, 158, 11, 0.12);
+  --sig-amber-line: rgba(245, 158, 11, 0.35);
+
+  --sig-emerald: #22c55e;
+  --sig-emerald-dim: rgba(34, 197, 94, 0.12);
+  --sig-emerald-line: rgba(34, 197, 94, 0.35);
+
+  --sig-indigo: #818cf8;
+  --sig-indigo-dim: rgba(129, 140, 248, 0.12);
+  --sig-indigo-line: rgba(129, 140, 248, 0.35);
+
+  --sig-coral: #ef4444;
+  --sig-coral-dim: rgba(239, 68, 68, 0.12);
+  --sig-coral-line: rgba(239, 68, 68, 0.35);
+
+  /* Backward-compatible semantic aliases for existing views during migration */
+  --bg: var(--bg-canvas);
+  --bg-elev: var(--bg-surface);
+  --card: var(--bg-surface);
+  --border: var(--border-hair);
+  --text: var(--ink-primary);
+  --text-dim: var(--ink-secondary);
+  --cyan: var(--sig-teal);
+  --amber: var(--sig-amber);
+  --violet: var(--sig-indigo);
+  --green: var(--sig-emerald);
+  --red: var(--sig-coral);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.4);
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius: var(--radius-md);
+  --shadow: var(--shadow-sm);
+
+  --ease-lab: cubic-bezier(0.22, 1, 0.36, 1);
+  --font-sans: "Inter", "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+[data-theme="light"] {
+  --bg-canvas: #f5f4ef;
+  --bg-surface: #ffffff;
+  --bg-surface-hover: #f9f8f5;
+  --bg-sunken: #eceae3;
+  --border-hair: #dcd9ce;
+  --border-focus: #b8b3a4;
+
+  --ink-primary: #16181d;
+  --ink-secondary: #525866;
+  --ink-muted: #8a909e;
+
+  --sig-teal: #0f766e;
+  --sig-teal-dim: rgba(15, 118, 110, 0.08);
+  --sig-teal-line: rgba(15, 118, 110, 0.28);
+
+  --sig-amber: #b45309;
+  --sig-amber-dim: rgba(180, 83, 9, 0.08);
+  --sig-amber-line: rgba(180, 83, 9, 0.28);
+
+  --sig-emerald: #15803d;
+  --sig-emerald-dim: rgba(21, 128, 61, 0.08);
+  --sig-emerald-line: rgba(21, 128, 61, 0.28);
+
+  --sig-indigo: #4338ca;
+  --sig-indigo-dim: rgba(67, 56, 202, 0.08);
+  --sig-indigo-line: rgba(67, 56, 202, 0.28);
+
+  --sig-coral: #b91c1c;
+  --sig-coral-dim: rgba(185, 28, 28, 0.08);
+  --sig-coral-line: rgba(185, 28, 28, 0.28);
+
+  --bg: var(--bg-canvas);
+  --bg-elev: var(--bg-surface);
+  --card: var(--bg-surface);
+  --border: var(--border-hair);
+  --text: var(--ink-primary);
+  --text-dim: var(--ink-secondary);
+  --cyan: var(--sig-teal);
+  --amber: var(--sig-amber);
+  --violet: var(--sig-indigo);
+  --green: var(--sig-emerald);
+  --red: var(--sig-coral);
+
+  --shadow-sm: 0 1px 2px rgba(22, 24, 29, 0.06);
+  --shadow-md: 0 8px 24px rgba(22, 24, 29, 0.08);
+}

@@ -1,5 +1,7 @@
-import { apiGet } from "./api.js";
+import { apiGet, apiPost } from "./api.js";
+import { renderLandingShell, renderWorkbenchShell, syncShellMetrics } from "./components/shell.js";
 import { showToast } from "./components/toast.js";
+import * as landingView from "./views/landing.js";
 import * as liveView from "./views/live.js";
 import * as chunksView from "./views/chunks.js";
 import * as topologyView from "./views/topology.js";
@@ -10,6 +12,7 @@ import * as resultsView from "./views/results.js";
 import * as evidenceView from "./views/evidence.js";
 
 const ROUTES = {
+  landing: landingView,
   live: liveView,
   chunks: chunksView,
   topology: topologyView,
@@ -20,11 +23,15 @@ const ROUTES = {
   evidence: evidenceView,
 };
 
+const THEME_KEY = "p2pswarm_theme";
+
+// Reactive store shared across all views
 export const store = {
   config: null,
   snapshot: null,
   messages: [],
   events: [],
+  theme: "dark",
   listeners: new Set(),
   subscribe(fn) {
     this.listeners.add(fn);
@@ -32,37 +39,95 @@ export const store = {
   },
   notify(kind, payload) {
     for (const fn of this.listeners) {
-      try { fn(kind, payload, this); } catch (e) { console.error(e); }
+      try {
+        fn(kind, payload, this);
+      } catch (e) {
+        console.error("store listener error:", e);
+      }
     }
   },
 };
 
 let currentView = null;
 let currentRoute = null;
+let currentShellMode = null; // "landing" | "workbench"
 
-function updateTopBar(snap) {
-  if (!snap) return;
-  const pill = document.getElementById("status-pill");
-  const timer = document.getElementById("elapsed-timer");
-  const runIdEl = document.getElementById("sidebar-run-id");
-  const st = snap.status || "idle";
-  pill.textContent = st.toUpperCase();
-  pill.className = `pill pill-${st}`;
-  timer.textContent = `${(snap.elapsed_s || 0).toFixed(1)} s`;
-  runIdEl.textContent = snap.run_id || "None";
+function resolveRouteFromLocation() {
+  // Support legacy #/route hashes transparently
+  if (location.hash && location.hash.startsWith("#/")) {
+    const hashRoute = location.hash.slice(2).split("?")[0];
+    if (ROUTES[hashRoute]) {
+      const targetPath = hashRoute === "landing" ? "/" : `/${hashRoute}`;
+      history.replaceState(null, "", targetPath);
+      return hashRoute;
+    }
+  }
+  const clean = location.pathname.replace(/^\/+|\/+$/g, "");
+  if (!clean) return "landing";
+  return ROUTES[clean] ? clean : "landing";
+}
 
-  // Demo KPIs
-  const nodes = Object.values(snap.nodes || {});
-  const leechers = nodes.filter((n) => n.node.startsWith("l"));
-  const doneCount = leechers.filter((n) => n.completed_at).length;
-  const aggMbps = nodes.reduce((a, n) => a + (n.up_rate_bps || 0), 0) / 1e6;
-  const lastSeries = (snap.series || []).slice(-1)[0];
-  const seedShare = lastSeries ? `${(lastSeries.seed_share * 100).toFixed(1)}%` : "100%";
+export function navigate(pathOrHash) {
+  let target = pathOrHash || "/";
+  if (target.startsWith("#/")) {
+    target = target === "#/landing" ? "/" : `/${target.slice(2)}`;
+  }
+  if (!target.startsWith("/")) target = `/${target}`;
+  if (location.pathname !== target) {
+    history.pushState(null, "", target);
+  }
+  renderRoute();
+}
 
-  document.getElementById("kpi-elapsed").textContent = `${(snap.elapsed_s || 0).toFixed(1)} s`;
-  document.getElementById("kpi-completed").textContent = `${doneCount} / ${leechers.length}`;
-  document.getElementById("kpi-rate").textContent = `${aggMbps.toFixed(1)} Mbps`;
-  document.getElementById("kpi-seed-share").textContent = seedShare;
+function applyTheme(nextTheme) {
+  const valid = nextTheme === "light" ? "light" : "dark";
+  store.theme = valid;
+  document.documentElement.dataset.theme = valid;
+  try {
+    localStorage.setItem(THEME_KEY, valid);
+  } catch (_) {}
+  store.notify("theme", valid);
+}
+
+function toggleTheme() {
+  applyTheme(store.theme === "dark" ? "light" : "dark");
+  // Re-render shell button icon/label without losing current view state if possible,
+  // or update the theme button directly.
+  const btn = document.getElementById("btn-theme");
+  if (btn) {
+    const isDark = store.theme === "dark";
+    const span = btn.querySelector("span");
+    if (span) span.textContent = isDark ? "Blueprint" : "Slate";
+  }
+}
+
+async function handleQuickDemo(btn) {
+  if (btn) {
+    btn.disabled = true;
+  }
+  try {
+    const res = await apiPost("/api/run/start", { mode: "p2p", n: 8, cond: "base", quick: true });
+    if (res.ok) {
+      showToast("Quick Demo started (P2P N=8, 10 MB)", "green");
+      navigate("/live");
+    } else {
+      showToast(res.message || "Could not start run", "red");
+    }
+  } catch (e) {
+    showToast(`Error: ${e.message}`, "red");
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+function handleDemoMode(on) {
+  const appEl = document.getElementById("app");
+  const kpiEl = document.getElementById("demo-kpis");
+  if (appEl) appEl.classList.toggle("demo-mode", on);
+  if (kpiEl) kpiEl.classList.toggle("hidden", !on);
+  if (on && currentRoute !== "live") {
+    navigate("/live");
+  }
 }
 
 function connectSSE() {
@@ -70,7 +135,7 @@ function connectSSE() {
   es.addEventListener("snapshot", (e) => {
     const snap = JSON.parse(e.data);
     store.snapshot = snap;
-    updateTopBar(snap);
+    syncShellMetrics(snap, store.config);
     store.notify("snapshot", snap);
   });
   es.addEventListener("event", (e) => {
@@ -88,52 +153,84 @@ function connectSSE() {
     if (store.messages.length > 1000) store.messages = store.messages.slice(-1000);
     store.notify("msg", batch);
   });
+  es.onerror = () => {
+    // EventSource reconnects automatically
+  };
 }
 
 function renderRoute() {
-  const hash = (location.hash || "#/live").replace(/^#\//, "");
-  const route = ROUTES[hash] ? hash : "live";
+  const route = resolveRouteFromLocation();
   if (route === currentRoute) return;
 
   if (currentView && currentView.unmount) currentView.unmount();
+
+  const root = document.getElementById("app-root");
+  const desiredShell = route === "landing" ? "landing" : "workbench";
+
+  if (desiredShell !== currentShellMode) {
+    currentShellMode = desiredShell;
+    if (desiredShell === "landing") {
+      renderLandingShell(root, {
+        navigate,
+        onQuickDemo: handleQuickDemo,
+        onToggleTheme: toggleTheme,
+        theme: store.theme,
+      });
+    } else {
+      renderWorkbenchShell(root, {
+        route,
+        navigate,
+        onQuickDemo: handleQuickDemo,
+        onToggleTheme: toggleTheme,
+        onToggleDemoMode: handleDemoMode,
+        theme: store.theme,
+      });
+    }
+  } else if (desiredShell === "workbench") {
+    document.querySelectorAll(".nav-item").forEach((el) => {
+      el.classList.toggle("active", el.dataset.route === route);
+    });
+  }
+
+  syncShellMetrics(store.snapshot, store.config);
+
   const container = document.getElementById("view-container");
   container.innerHTML = "";
-  document.querySelectorAll(".nav-item").forEach((el) => {
-    el.classList.toggle("active", el.dataset.route === route);
-  });
   currentRoute = route;
   currentView = ROUTES[route];
-  currentView.mount(container, store);
+
+  try {
+    currentView.mount(container, store, { navigate });
+  } catch (err) {
+    console.error(`Error mounting view "${route}":`, err);
+    container.innerHTML = `
+      <div class="empty-state">
+        <p style="color:var(--sig-coral);font-weight:600;">Failed to load view: <code>${route}</code></p>
+        <pre class="mono small-text" style="text-align:left;max-width:600px;margin:12px auto;">${err.stack || err.message}</pre>
+      </div>`;
+  }
 }
 
 async function init() {
+  // Restore persisted theme (default: Oscilloscope Slate dark)
+  let saved = "dark";
+  try {
+    saved = localStorage.getItem(THEME_KEY) || "dark";
+  } catch (_) {}
+  applyTheme(saved);
+
+  // Load config before mounting initial route
   try {
     store.config = await apiGet("/api/config");
-    const badge = document.getElementById("backend-badge");
-    const isMn = store.config.backend === "mininet";
-    badge.textContent = isMn ? "MININET" : "EMULATED";
-    badge.className = `badge ${isMn ? "badge-green" : "badge-amber"}`;
   } catch (e) {
-    console.error("Failed to load config", e);
+    console.warn("Failed to load config:", e);
+    store.config = {};
   }
 
-  document.getElementById("btn-theme").addEventListener("click", (e) => {
-    const html = document.documentElement;
-    const next = html.dataset.theme === "dark" ? "light" : "dark";
-    html.dataset.theme = next;
-    e.target.textContent = next === "dark" ? "Light" : "Dark";
-  });
-
-  const toggleDemo = (on) => {
-    document.getElementById("app").classList.toggle("demo-mode", on);
-    document.getElementById("demo-kpis").classList.toggle("hidden", !on);
-    if (on) location.hash = "#/live";
-  };
-  document.getElementById("btn-demo-mode").addEventListener("click", () => toggleDemo(true));
-  document.getElementById("btn-exit-demo").addEventListener("click", () => toggleDemo(false));
-
-  window.addEventListener("hashchange", renderRoute);
   connectSSE();
+
+  window.addEventListener("popstate", renderRoute);
+  window.addEventListener("hashchange", renderRoute);
   renderRoute();
 }
 
