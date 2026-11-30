@@ -161,6 +161,34 @@ def create_swarm_lab_app(cfg: AppConfig, tracker_port: int = 5000) -> tuple[Flas
         manager.set_delay_level(delay)
         return jsonify({"ok": True, "snapshot": manager.get_snapshot()})
 
+    @app.post("/api/ui/config/auto-heal")
+    def api_config_auto_heal():
+        data = request.get_json(silent=True) or {}
+        auto_heal = data.get("auto_heal")
+        if auto_heal is None:
+            auto_heal = not manager.auto_heal
+        manager.set_auto_heal(bool(auto_heal))
+        return jsonify({"ok": True, "auto_heal": manager.auto_heal, "snapshot": manager.get_snapshot()})
+
+    @app.post("/api/ui/file/create")
+    def api_file_create():
+        data = request.get_json(silent=True) or {}
+        try:
+            size_mb = int(data.get("size_mb", 10))
+        except (ValueError, TypeError):
+            size_mb = 10
+        name = data.get("name")
+        manifest = manager.create_file(size_mb, name)
+        return jsonify({
+            "ok": True,
+            "manifest": {
+                "name": manifest.name,
+                "size": manifest.size,
+                "num_chunks": manifest.num_chunks,
+            },
+            "snapshot": manager.get_snapshot(),
+        })
+
     @app.post("/api/ui/pause")
     def api_pause():
         data = request.get_json(silent=True) or {}

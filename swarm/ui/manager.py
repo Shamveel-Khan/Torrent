@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 from pathlib import Path
 import random
@@ -163,6 +164,7 @@ class SwarmLabManager:
         self.peers: dict[str, ManagedPeer] = {}
         self.tick = 0
         self.paused = False
+        self.auto_heal = True
         self.delay_level = 3  # 1 to 8
         self.corrupt_prob_pct = 40.0  # 0 to 100
         self.log: list[dict] = []
@@ -377,6 +379,7 @@ class SwarmLabManager:
             file_st = LabPeerFileState(manifest, dest_file, port, role="seed")
             file_st.want = False
             file_st.have = set(range(manifest.num_chunks))
+            file_st.chunk_sources = {i: "seed origin" for i in range(manifest.num_chunks)}
             peer.files[filename] = file_st
 
             if peer.alive:
@@ -424,12 +427,86 @@ class SwarmLabManager:
                     pass
             self.add_log(f"{filename} removed from {peer_id}", "bad")
 
+    def update_chunk_source(self, peer_id: str, filename: str, index: int, source: str) -> None:
+        with self._lock:
+            p = self.peers.get(peer_id)
+            if p and filename in p.files:
+                p.files[filename].chunk_sources[index] = source
+
+    def set_auto_heal(self, enabled: bool) -> None:
+        with self._lock:
+            self.auto_heal = enabled
+            msg = f"Auto-healing {'enabled' if enabled else 'disabled (chunks stay missing when deleted)'}"
+            self.add_log(msg, "info")
+            if enabled:
+                for p in self.peers.values():
+                    if not p.alive:
+                        continue
+                    for st in p.files.values():
+                        if st.node and not st.node.storage.is_complete:
+                            st.node._schedule_refill()
+
+    def create_file(self, size_mb: int, name: str | None = None) -> Manifest:
+        with self._lock:
+            size_mb = max(1, min(200, size_mb))
+            data_dir = REPO_ROOT / "data"
+            data_dir.mkdir(parents=True, exist_ok=True)
+            if not name or not name.strip():
+                name = f"file_{size_mb}mb.bin"
+            name = name.strip()
+            if not name.endswith(".bin"):
+                name = f"{name}.bin"
+
+            bin_path = data_dir / name
+            manifest_path = data_dir / name.replace(".bin", ".manifest.json")
+
+            chunk_size = self.cfg.file.chunk_size
+            total_bytes = size_mb * 1024 * 1024
+            rng = random.Random(int(time.time() * 1000) % 100000)
+            chunk_hashes: list[str] = []
+            remaining = total_bytes
+
+            with bin_path.open("wb") as f:
+                while remaining > 0:
+                    to_write = min(chunk_size, remaining)
+                    block = rng.randbytes(to_write)
+                    f.write(block)
+                    chunk_hashes.append(hashlib.sha256(block).hexdigest())
+                    remaining -= to_write
+
+            from swarm.common.manifest import manifest_hash
+            raw = {
+                "name": name,
+                "size": total_bytes,
+                "chunk_size": chunk_size,
+                "num_chunks": len(chunk_hashes),
+                "chunk_hashes": chunk_hashes,
+            }
+            manifest_path.write_text(json.dumps(raw, indent=2) + "\n", encoding="utf-8")
+            fid = manifest_hash(raw)
+            manifest = Manifest(
+                name=raw["name"],
+                size=raw["size"],
+                chunk_size=raw["chunk_size"],
+                num_chunks=raw["num_chunks"],
+                chunk_hashes=raw["chunk_hashes"],
+                file_id=fid,
+            )
+            self.manifests[manifest.name] = manifest
+
+            if "seed-1" in self.peers:
+                self.seed_file("seed-1", manifest.name)
+
+            self.add_log(f"New file created & shared: {manifest.name} ({manifest.num_chunks} chunks, {size_mb} MB)", "info")
+            return manifest
+
     def delete_chunk(self, peer_id: str, filename: str, chunk_index: int) -> bool:
         with self._lock:
             peer = self.peers.get(peer_id)
             if not peer or filename not in peer.files:
                 return False
             st = peer.files[filename]
+            st.chunk_sources.pop(chunk_index, None)
             if st.node:
                 ok = st.node.delete_chunk(chunk_index)
                 if ok:
@@ -516,6 +593,7 @@ class SwarmLabManager:
             control_path=self.control_path,
         )
         node.want_download = want_download
+        node.chunk_sources = dict(st.chunk_sources)
 
         # Throttle upload so chunk visual animations are clearly observable
         node.upload_bucket = TokenBucket(rate)
@@ -604,6 +682,7 @@ class SwarmLabManager:
                         "nb": nb_list,
                         "want": want_bool,
                         "idle": 0,
+                        "sources": {str(k): v for k, v in (st.node.chunk_sources if st.node else st.chunk_sources).items()},
                     }
 
                 peers_list.append({
@@ -622,6 +701,7 @@ class SwarmLabManager:
                 "log": list(self.log),
                 "t": self.tick,
                 "paused": self.paused,
+                "auto_heal": self.auto_heal,
                 "delay": self.delay_level,
                 "corrupt": self.corrupt_prob_pct,
             }
