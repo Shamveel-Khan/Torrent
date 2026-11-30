@@ -18,6 +18,7 @@ from swarm.dashboard.app import run_dashboard
 from swarm.orchestrator.runner import run_single
 from swarm.peer.node import PeerNode
 from swarm.tracker.app import run_tracker
+from swarm.ui.app import run_ui
 
 
 VENDOR_DIR = REPO_ROOT / "swarm" / "dashboard" / "static" / "vendor"
@@ -168,6 +169,15 @@ def cmd_dashboard(args: argparse.Namespace) -> int:
         args.config_obj,
         backend_name=args.backend,
         port=args.port,
+        open_browser=not args.no_browser,
+    )
+
+
+def cmd_ui(args: argparse.Namespace) -> int:
+    return run_ui(
+        args.config_obj,
+        port=args.port,
+        tracker_port=args.tracker_port,
         open_browser=not args.no_browser,
     )
 
@@ -330,6 +340,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_dash.add_argument("--port", type=int, default=8080)
     p_dash.add_argument("--no-browser", action="store_true")
     p_dash.set_defaults(func=cmd_dashboard)
+
+    # ui (Swarm Lab interactive panel)
+    p_ui = sub.add_parser("ui", help="Start the interactive Swarm Lab control panel")
+    p_ui.add_argument("--port", type=int, default=8080, help="Port to serve the UI (default: 8080)")
+    p_ui.add_argument("--tracker-port", type=int, default=5000, help="Port for background tracker (default: 5000)")
+    p_ui.add_argument("--no-browser", action="store_true", help="Do not open browser automatically")
+    p_ui.set_defaults(func=cmd_ui)
 
     # run
     p_run = sub.add_parser("run", help="Run a single headless experiment")

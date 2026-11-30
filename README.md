@@ -26,6 +26,29 @@ git clone <repo>; cd p2pswarm
 
 ---
 
+## Swarm Lab (Interactive P2P Control Panel)
+
+Launch the real-time interactive swarm sandbox:
+
+```bash
+python -m swarm ui
+# Or custom ports without opening browser automatically:
+python -m swarm ui --port 8080 --no-browser
+```
+
+### Features:
+- **Live SVG Topology Map:** Dynamic node positioning with animated ice-blue flow lines representing real in-flight chunk requests.
+- **Per-Peer Control & File Chunk Grids:** Visual breakdown of complete files (`--seed` amber), active leeching (`--leech` coral), in-flight requests (`--ice`), and missing chunks.
+- **Interactive Fault Injection:**
+  - **Kill peer / Bring back:** Disconnect peers mid-transfer and observe neighbours detecting socket closure and requeuing chunks.
+  - **Click a chunk to delete:** Delete any verified piece from a peer's disk storage to test dynamic re-requesting and healing.
+  - **Noisy Peers & Corruption Slider:** Inject bit flips on chunk transfers (`--corrupt-prob`) to observe SHA-256 verification failures (`hash_fail`) and source blacklisting in real time.
+  - **Network Delay Slider:** Dynamically throttle transfer rates and latency via `control.json`.
+  - **Give full copy / Download:** Turn any peer into a seed or leecher for any manifest file (`data/*.manifest.json`).
+- **Live Event Log & Tracker Inspector:** Chronological event stream displaying real tracker introduces, `HAVE` broadcasts, hash verification failures, and chunk availability bars.
+
+---
+
 ## Mininet Backend (Arch Linux + Root Only)
 
 ### Prerequisites
@@ -62,6 +85,7 @@ sudo -E .venv/bin/python -m swarm dashboard --backend mininet
 | `python -m swarm peer --role seed\|leecher ...` | Run one peer process |
 | `python -m swarm baseline-server --file data/file_50mb.bin ...` | HTTP/1.1 CS origin server |
 | `python -m swarm baseline-client --url http://... ...` | HTTP/1.1 CS client |
+| `python -m swarm ui [--port 8080]` | Interactive Swarm Lab control panel (live peers, topology, fault injection) |
 | `python -m swarm dashboard [--backend emulation\|mininet] [--port 8080]` | Live dashboard |
 | `python -m swarm run --mode p2p\|cs --n 8 --cond base --quick --backend emulation` | Single headless run |
 | `python -m swarm experiments [--quick] [--conditions base,rtt100] [--reps 3]` | Full resumable matrix |

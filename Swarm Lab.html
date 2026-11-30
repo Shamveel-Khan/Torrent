@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Swarm Lab</title>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b2429;--bg2:#103239;--panel:#133a41;--ink:#e9f3ee;--mute:#8fb0aa;--line:#24535a;--seed:#ffb347;--leech:#ff6b57;--ice:#bff6ff;--bad:#ff4d6d;--empty:#0a1f23;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;color:var(--ink);font:15px/1.5 "Familjen Grotesk",system-ui,sans-serif;background:radial-gradient(1200px 500px at 15% -10%,#17505a 0,transparent 60%),var(--bg);min-height:100vh}
+button,select{font:inherit;color:inherit}
+button{background:transparent;border:1px solid var(--line);border-radius:99px;padding:4px 13px;cursor:pointer;transition:background .15s,border-color .15s}
+button:hover{border-color:var(--ice);background:rgba(191,246,255,.08)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
+button.pri{background:var(--seed);color:#2a1a00;border-color:var(--seed);font-weight:700}button.pri:hover{background:#ffc874}
+button.danger{color:var(--bad);border-color:rgba(255,77,109,.45)}
+select{background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:4px 10px}
+header{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:end;justify-content:space-between;padding:26px 28px 14px}
+h1{margin:0;font:800 34px/1 Unbounded,sans-serif;letter-spacing:-.03em}
+h1 small{display:block;font:500 13px "Familjen Grotesk";letter-spacing:0;color:var(--mute);margin-top:10px;max-width:58ch}
+.ctl{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}
+.ctl label{display:flex;flex-direction:column;font-size:12px;color:var(--mute);gap:3px}
+input[type=range]{width:140px;accent-color:var(--seed)}
+nav{display:inline-flex;gap:2px;margin:6px 28px 0;padding:3px;border:1px solid var(--line);border-radius:99px;background:var(--bg2)}
+nav button{border:0;padding:6px 18px;color:var(--mute)}nav button.on{background:var(--ink);color:var(--bg);font-weight:700}
+.wrap{display:grid;grid-template-columns:1fr 330px;gap:20px;padding:18px 28px 40px}
+@media(max-width:900px){.wrap{grid-template-columns:1fr}}
+.stage{padding:6px;margin-bottom:16px;background:var(--bg2)}
+.topo{width:100%;height:auto;display:block;max-height:260px}
+.spoke{stroke:var(--line);stroke-width:1;stroke-dasharray:2 5}
+.flow{stroke:var(--ice);stroke-width:2;stroke-dasharray:6 8;animation:fl .7s linear infinite;filter:drop-shadow(0 0 3px var(--ice))}
+@keyframes fl{to{stroke-dashoffset:-14}}
+.trk{fill:var(--bg);stroke:var(--ice);stroke-width:1.5}.tt{fill:var(--ice);font:600 11px Unbounded,sans-serif}
+.nd circle{fill:var(--empty);stroke:var(--mute);stroke-width:2}.nd.seed circle{fill:var(--seed);stroke:var(--seed);filter:drop-shadow(0 0 6px var(--seed))}
+.nd.leech circle{fill:var(--leech);stroke:var(--leech);filter:drop-shadow(0 0 6px var(--leech))}.nd.dead circle{fill:none;stroke:var(--bad);stroke-dasharray:3 3}
+.nd text{fill:var(--ink);font:500 11px "Familjen Grotesk";text-anchor:middle}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;align-items:start}
+.card,.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;position:relative;overflow:hidden}
+.card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--line)}
+.card.seed::before{background:var(--seed)}.card.leech::before{background:var(--leech)}.card.dead::before{background:var(--bad)}
+.card.dead{opacity:.55}.card.dead .grid{filter:grayscale(1)}
+.ph{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.ph b{font:700 15px Unbounded,sans-serif}.ph .sp{flex:1}
+.tag{font-size:12px;padding:1px 10px;border-radius:99px;border:1px solid var(--line);color:var(--mute)}
+.tag.seed{color:var(--seed);border-color:var(--seed)}.tag.leech{color:var(--leech);border-color:var(--leech)}.tag.dead{color:var(--bad);border-color:var(--bad)}.tag.noisy{color:var(--bad);border-style:dashed;border-color:var(--bad)}
+.file{border-top:1px solid var(--line);padding:11px 0}
+.fh{display:flex;gap:8px;align-items:center;margin-bottom:8px}.fh span{color:var(--mute);font-size:13px;flex:1}.fh b{font-weight:600}
+.fh button{padding:0 9px;font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:4px}
+.c{aspect-ratio:1;background:var(--empty);border-radius:4px;box-shadow:inset 0 0 0 1px #17444b}
+.c.s,.c.l{cursor:pointer}.c.s{background:var(--seed);box-shadow:0 0 7px rgba(255,179,71,.55)}.c.l{background:var(--leech);box-shadow:0 0 7px rgba(255,107,87,.5)}
+.c.s:hover,.c.l:hover{background:var(--bad);box-shadow:0 0 8px var(--bad)}
+.c.f{background:var(--ice);box-shadow:0 0 9px var(--ice);animation:p .9s infinite}
+@keyframes p{50%{opacity:.3}}@media(prefers-reduced-motion:reduce){.c.f,.flow{animation:none}}
+.meta{font-size:13px;color:var(--mute);margin-top:8px}.meta s{color:var(--bad)}
+.empty{color:var(--mute);font-size:13px;margin:6px 0}
+.pf{display:flex;gap:6px;flex-wrap:wrap}.pf.top{margin-top:8px}
+aside .panel{position:sticky;top:12px;background:#071a1e}
+aside h2,.panel h2{font:700 14px Unbounded,sans-serif;margin:0 0 10px}
+.log{max-height:72vh;overflow:auto;font-size:13px;display:flex;flex-direction:column;gap:6px}
+.log div{padding-left:9px;border-left:3px solid var(--line)}.log em{font-style:normal;color:var(--mute);margin-right:6px}
+.log .ok{border-color:var(--ice)}.log .bad{border-color:var(--bad)}.log .done{border-color:var(--seed);color:var(--seed);font-weight:600}.log .info{border-color:var(--mute)}
+.tr{display:grid;gap:16px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}th{color:var(--mute);font-weight:500}
+.avail{display:flex;align-items:end;gap:4px;height:70px;margin:8px 0 14px}
+.avail i{flex:1;background:var(--seed);border-radius:3px 3px 0 0;min-height:4px;box-shadow:0 0 6px rgba(255,179,71,.4)}.avail i.z{background:var(--bad)}.avail i.r{background:var(--leech)}
+.note{color:var(--mute);font-size:13px;margin:4px 0 8px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--mute);padding:12px 28px 0}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:6px}
+</style></head><body>
+<header>
+ <div><h1>Swarm Lab<small>Pick a file on a peer and press Download. The tracker hands it a few neighbours, and chunks start moving. Click a coloured chunk to delete it, or kill a peer mid-transfer.</small></h1></div>
+ <div class="ctl">
+  <label>Network delay<input id="lat" type="range" min="1" max="8" value="3"></label>
+  <label>Corruption chance (noisy peers)<input id="cor" type="range" min="0" max="100" value="40"></label>
+  <button id="pause">Pause</button><button id="add" class="pri">Add peer</button><button id="reset">Reset</button>
+ </div>
+</header>
+<nav id="tabs"></nav>
+<div class="legend"><span><i style="background:var(--seed)"></i>chunk held (complete file)</span><span><i style="background:var(--leech)"></i>chunk held (still downloading)</span><span><i style="background:var(--ice)"></i>requested, in flight</span><span><i style="background:var(--empty)"></i>missing</span></div>
+<div class="wrap"><main id="main"></main><aside><div class="panel"><h2>Event log</h2><div class="log" id="log"></div></div></aside></div>
+<script>
+let F = {};
+const $ = s => document.querySelector(s);
+let S = { peers: [], t: 0, paused: false, log: [], assign: [], view: 'swarm', n: 0 };
+const byId = id => S.peers.find(p => p.id === id);
+
+function applySnap(snap) {
+  if (!snap) return;
+  if (snap.snapshot) snap = snap.snapshot;
+  if (snap.files) F = snap.files;
+  if (snap.delay !== undefined && document.activeElement !== $('#lat')) $('#lat').value = snap.delay;
+  if (snap.corrupt !== undefined && document.activeElement !== $('#cor')) $('#cor').value = snap.corrupt;
+  if (snap.paused !== undefined) {
+    S.paused = snap.paused;
+    $('#pause').textContent = S.paused ? 'Resume' : 'Pause';
+  }
+  S.t = snap.t !== undefined ? snap.t : S.t;
+  S.assign = snap.assign || [];
+  S.log = snap.log || [];
+
+  const newPeers = snap.peers || [];
+  newPeers.forEach(p => {
+    const existing = byId(p.id);
+    if (existing && existing.sel && p.files && p.files[existing.sel]) {
+      p.sel = existing.sel;
+    } else if (!p.sel) {
+      p.sel = Object.keys(F)[0] || '';
+    }
+    for (const f in p.files) {
+      p.files[f].have = new Set(p.files[f].have || []);
+      p.files[f].fly = p.files[f].fly || [];
+      p.files[f].nb = p.files[f].nb || [];
+    }
+  });
+  S.peers = newPeers;
+  render();
+}
+
+const status = p => {
+  const fs = Object.entries(p.files || {}),
+        full = fs.some(([f, s]) => s.have.size >= (F[f] || 0)),
+        want = fs.some(([f, s]) => s.want);
+  return !p.alive ? ['Dead', 'dead'] : want && full ? ['Seed + leecher', 'leech'] : want ? ['Leecher', 'leech'] : full ? ['Seed', 'seed'] : fs.length ? ['Partial', ''] : ['Idle', ''];
+};
+
+function card(p) {
+  const [lab, cls] = status(p);
+  const rows = Object.keys(p.files || {}).map(f => {
+    const st = p.files[f], N = F[f] || 1, full = st.have.size >= N, fly = new Set(st.fly.map(r => r.c));
+    let cells = '';
+    for (let c = 0; c < N; c++) {
+      const h = st.have.has(c);
+      cells += `<i class="c ${h ? (full ? 's' : 'l') : fly.has(c) ? 'f' : ''}" data-a="chunk" data-p="${p.id}" data-f="${f}" data-c="${c}" title="chunk ${c}${h ? ': click to delete' : ''}"></i>`;
+    }
+    const nb = (st.nb || []).map(id => {
+      const q = byId(id);
+      return q && q.alive ? id : `<s>${id}</s>`;
+    }).join(', ') || 'nobody yet';
+    const cols = N <= 24 ? 12 : N <= 60 ? 10 : 20;
+    return `<div class="file"><div class="fh"><b>${f}</b><span>${st.have.size}/${N} chunks</span><button data-a="rm" data-p="${p.id}" data-f="${f}">Remove file</button></div><div class="grid" style="--n:${cols}">${cells}</div><div class="meta">${st.want ? 'Downloading from ' + nb + ' · ' + st.fly.length + '/5 requests in flight' : full ? 'Seeding · ' + p.up + ' chunks uploaded so far' : 'Idle. Press Download to start'}</div></div>`;
+  }).join('') || '<p class="empty">No files yet. Seed one, or ask the tracker for one.</p>';
+
+  const opts = Object.keys(F).map(f => `<option ${p.sel === f ? 'selected' : ''}>${f}</option>`).join('');
+  return `<div class="card ${cls || 'idle'}"><div class="ph"><b>${p.id}</b><span class="tag ${cls}">${lab}</span>${p.noisy ? '<span class="tag noisy">corrupts data</span>' : ''}<span class="sp"></span></div>${rows}
+  <div class="pf top"><select data-a="sel" data-p="${p.id}">${opts}</select><button data-a="seed" data-p="${p.id}">Give full copy</button><button class="pri" data-a="get" data-p="${p.id}">Download</button></div>
+  <div class="pf" style="margin-top:10px"><button data-a="${p.alive ? 'kill' : 'rev'}" data-p="${p.id}" class="${p.alive ? 'danger' : ''}">${p.alive ? 'Kill peer' : 'Bring back'}</button><button data-a="noisy" data-p="${p.id}">${p.noisy ? 'Stop corrupting' : 'Make noisy'}</button><button data-a="del" data-p="${p.id}">Delete</button></div></div>`;
+}
+
+function tracker() {
+  return `<div class="tr">` + Object.keys(F).map(f => {
+    const N = F[f] || 1, live = S.peers.filter(p => p.alive && p.files && p.files[f] && p.files[f].have.size > 0);
+    let bars = '';
+    for (let c = 0; c < N; c++) {
+      const n = live.filter(p => p.files[f].have.has(c)).length;
+      bars += `<i class="${n === 0 ? 'z' : n <= 1 ? 'r' : ''}" style="height:${Math.max(5, n / Math.max(live.length, 1) * 100)}%" title="chunk ${c}: ${n} copies"></i>`;
+    }
+    const rows = live.map(p => {
+      const s = p.files[f];
+      return `<tr><td>${p.id}</td><td>${s.have.size >= N ? 'Seed' : 'Leecher'}</td><td>${Math.round(s.have.size / N * 100)}%</td><td>${p.up}</td></tr>`;
+    }).join('') || '<tr><td colspan=4>Nobody is sharing this file.</td></tr>';
+    return `<div class="panel"><h2>${f}</h2><p class="note">Copies of each chunk across the swarm. Orange means a single copy, red means the chunk is gone and nobody can finish.</p><div class="avail">${bars}</div><table><tr><th>Peer</th><th>Role</th><th>Has</th><th>Uploaded</th></tr>${rows}</table></div>`;
+  }).join('') +
+  `<div class="panel"><h2>What the tracker handed out</h2><p class="note">The tracker only introduces peers. It never touches the file.</p>${(S.assign || []).map(a => `<div>${a.p} asked for <b>${a.f}</b> → ${(a.l || []).join(', ') || 'nobody'}</div>`).join('') || '<p class="empty">No requests yet.</p>'}</div></div>`;
+}
+
+function topo() {
+  const P = S.peers, n = P.length, cx = 320, cy = 125, pos = {};
+  P.forEach((p, i) => {
+    const a = -Math.PI / 2 + i / Math.max(n, 1) * 2 * Math.PI;
+    pos[p.id] = [cx + Math.cos(a) * 250, cy + Math.sin(a) * 92];
+  });
+  let t = '<svg class="topo" viewBox="0 0 640 250" role="img" aria-label="Swarm topology">';
+  P.forEach(p => {
+    if (p.alive && pos[p.id]) t += `<line class="spoke" x1="${cx}" y1="${cy}" x2="${pos[p.id][0]}" y2="${pos[p.id][1]}"/>`;
+  });
+  P.forEach(p => Object.values(p.files || {}).forEach(st => (st.fly || []).forEach(r => {
+    const a = pos[r.from], b = pos[p.id];
+    if (a && b) t += `<line class="flow" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`;
+  })));
+  t += `<rect class="trk" x="${cx - 36}" y="${cy - 16}" width="72" height="32" rx="16"/><text class="tt" x="${cx}" y="${cy + 4}" text-anchor="middle">tracker</text>`;
+  P.forEach(p => {
+    const [x, y] = pos[p.id] || [cx, cy], c = status(p)[1] || 'idle';
+    t += `<g class="nd ${c}"><circle cx="${x}" cy="${y}" r="14"/><text x="${x}" y="${y + 30}">${p.id}</text></g>`;
+  });
+  return t + '</svg>';
+}
+
+function render() {
+  const a = document.activeElement;
+  if (a && a.tagName === 'SELECT') return;
+  const tabs = [['swarm', 'All peers'], ['tracker', 'Tracker'], ['seeds', 'Seeds'], ['leech', 'Leechers']];
+  $('#tabs').innerHTML = tabs.map(([k, l]) => `<button class="${S.view === k ? 'on' : ''}" data-a="tab" data-v="${k}">${l}</button>`).join('');
+
+  const isSeed = p => Object.entries(p.files || {}).some(([f, s]) => s.have.size >= (F[f] || 0));
+  const isL = p => Object.values(p.files || {}).some(s => s.want) || !Object.keys(p.files || {}).length || !isSeed(p);
+
+  let ps = S.peers;
+  if (S.view === 'seeds') ps = ps.filter(isSeed);
+  if (S.view === 'leech') ps = ps.filter(isL);
+
+  $('#main').innerHTML = S.view === 'tracker' ? tracker() : `<div class="panel stage">${topo()}</div><div class="cards">${ps.map(card).join('') || '<p class="empty">No peers match this view.</p>'}</div>`;
+  $('#log').innerHTML = (S.log || []).map(l => `<div class="${l.k}"><em>t${l.t}</em>${l.m}</div>`).join('');
+}
+
+// Interactive API dispatch
+function post(url, data) {
+  return fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data || {})
+  }).then(r => r.json()).then(applySnap).catch(err => console.error(err));
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]');
+  if (!b) return;
+  const a = b.dataset.a, p = byId(b.dataset.p), f = b.dataset.f;
+
+  if (a === 'tab') {
+    S.view = b.dataset.v;
+    render();
+  } else if (a === 'chunk') {
+    post('/api/ui/peer/delete-chunk', { peer_id: b.dataset.p, file: f, chunk: +b.dataset.c });
+  } else if (a === 'rm') {
+    post('/api/ui/peer/remove-file', { peer_id: b.dataset.p, file: f });
+  } else if (a === 'seed') {
+    post('/api/ui/peer/seed', { peer_id: b.dataset.p, file: p.sel });
+  } else if (a === 'get') {
+    post('/api/ui/peer/download', { peer_id: b.dataset.p, file: p.sel });
+  } else if (a === 'kill') {
+    post('/api/ui/peer/kill', { peer_id: b.dataset.p });
+  } else if (a === 'rev') {
+    post('/api/ui/peer/revive', { peer_id: b.dataset.p });
+  } else if (a === 'noisy') {
+    post('/api/ui/peer/noisy', { peer_id: b.dataset.p });
+  } else if (a === 'del') {
+    post('/api/ui/peer/delete', { peer_id: b.dataset.p });
+  }
+});
+
+document.addEventListener('change', e => {
+  if (e.target.dataset.a === 'sel') {
+    const p = byId(e.target.dataset.p);
+    if (p) p.sel = e.target.value;
+    e.target.blur();
+    render();
+  }
+});
+
+$('#lat').oninput = e => {
+  post('/api/ui/config/delay', { delay: +e.target.value });
+};
+
+$('#cor').oninput = e => {
+  post('/api/ui/config/corrupt', { corrupt: +e.target.value });
+};
+
+$('#add').onclick = () => {
+  post('/api/ui/peer/add', {});
+};
+
+$('#pause').onclick = () => {
+  post('/api/ui/pause', {});
+};
+
+$('#reset').onclick = () => {
+  post('/api/ui/reset', {});
+};
+
+// Initial state fetch & SSE stream connection
+fetch('/api/ui/state').then(r => r.json()).then(applySnap).catch(() => {});
+
+try {
+  const es = new EventSource('/api/ui/stream');
+  es.onmessage = e => {
+    try {
+      const snap = JSON.parse(e.data);
+      applySnap(snap);
+    } catch (err) {}
+  };
+} catch (e) {
+  setInterval(() => {
+    if (!S.paused) {
+      fetch('/api/ui/state').then(r => r.json()).then(applySnap).catch(() => {});
+    }
+  }, 500);
+}
+</script></body></html>

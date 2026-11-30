@@ -87,6 +87,7 @@ def create_tracker_app(
                 peers=snapshot,
                 expired=[],
             )
+        print(f"[tracker] Announce from '{peer_id}' ({ip}:{port}, left={left} bytes, event='{event or 'heartbeat'}') -> returned {len(resp.get('peers', []))} peers", flush=True)
         return jsonify(resp)
 
     return app, table, stop_event
@@ -102,6 +103,7 @@ def run_tracker(
     app, _table, stop_event = create_tracker_app(cfg, telemetry)
     bind_host = host or cfg.tracker.host
     bind_port = port or cfg.tracker.port
+    print(f"[tracker] Starting Tracker HTTP service on http://{bind_host}:{bind_port}", flush=True)
     try:
         if telemetry:
             telemetry.emit("event", name="started", host=bind_host, port=bind_port)

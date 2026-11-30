@@ -83,6 +83,22 @@ class PieceStorage:
                 owned.add(idx)
         return owned
 
+    def delete_chunk(self, index: int) -> bool:
+        if index not in self.have:
+            return False
+        self.have.remove(index)
+        if self._fp is not None and not self._fp.closed:
+            try:
+                if getattr(self._fp, "mode", "") == "rb":
+                    self._fp.close()
+                    self._fp = self.file_path.open("r+b")
+                self._fp.seek(index * self.chunk_size)
+                self._fp.write(b"\x00" * self.manifest.chunk_length(index))
+                self._fp.flush()
+            except Exception:
+                pass
+        return True
+
     def close(self) -> None:
         if self._fp is not None:
             self._fp.close()

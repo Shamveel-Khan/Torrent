@@ -176,6 +176,8 @@ class PeerNode:
                 conn.writer.cross_transit = is_cross_transit(self.group, conn.remote_group)
                 conn.writer._update_mathis()
         self.telemetry.emit("event", name="connected", peer=pid, outbound=conn.outbound)
+        dir_label = "outbound ->" if conn.outbound else "inbound <-"
+        print(f"[{self.peer_id}] Connected to peer '{pid}' ({dir_label} {pid})", flush=True)
         return True
 
     def on_connection_closed(self, conn: PeerConnection) -> None:
@@ -209,12 +211,17 @@ class PeerNode:
         if ok:
             for c in list(self.conns.values()):
                 c.send_have(index)
+            have_cnt = len(self.storage.have)
+            tot_cnt = self.manifest.num_chunks
+            pct = (have_cnt / tot_cnt) * 100.0
             if self.storage.is_complete and self.role != "seed":
                 self.completed_at = time.time()
                 self.role = "seed"
                 self.telemetry.emit("event", name="completed", completed_at=self.completed_at)
+                print(f"[{self.peer_id}] Verified chunk {index} ({have_cnt}/{tot_cnt} - 100%). DOWNLOAD COMPLETE! Now seeding.", flush=True)
                 asyncio.create_task(self._announce("completed"))
             else:
+                print(f"[{self.peer_id}] Verified chunk {index} from '{conn.remote_id}' ({have_cnt}/{tot_cnt} - {pct:.1f}%)", flush=True)
                 self._schedule_refill()
         else:
             self.hash_fail += 1
@@ -222,6 +229,15 @@ class PeerNode:
             self.bad_sources.setdefault(index, set()).add(conn.remote_id)
             self.telemetry.emit("event", name="hash_fail", index=index, peer=conn.remote_id)
             self._schedule_refill()
+
+    def delete_chunk(self, index: int) -> bool:
+        ok = self.storage.delete_chunk(index)
+        if ok:
+            if self.role == "seed":
+                self.role = "leecher"
+            self._schedule_refill()
+            return True
+        return False
 
     def _schedule_refill(self) -> None:
         if self.storage.is_complete:
@@ -335,6 +351,9 @@ class PeerNode:
     async def run(self) -> None:
         self._server = await asyncio.start_server(self._handle_inbound, self.bind_host, self.port)
         self.telemetry.emit("event", name="started", role=self.role, group=self.group, port=self.port)
+        have_cnt = len(self.storage.have)
+        tot_cnt = self.manifest.num_chunks
+        print(f"[{self.peer_id}] Starting {self.role} on {self.bind_host}:{self.port} (group {self.group}, have {have_cnt}/{tot_cnt} chunks)", flush=True)
         await self._announce("started")
 
         if self.start_at > 0:
