@@ -91,6 +91,39 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 .c-src{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .inspect-btn{cursor:pointer;background:rgba(191,246,255,.08);color:var(--ice);border-color:rgba(191,246,255,.35);transition:all .15s}
 .inspect-btn:hover{background:var(--ice);color:var(--bg);font-weight:700}
+.tag.phase-rnd{color:var(--ice);border-color:rgba(191,246,255,.45);background:rgba(191,246,255,.08)}
+.tag.phase-rare{color:#d29bff;border-color:rgba(210,155,255,.5);background:rgba(210,155,255,.1)}
+.bw-pill{font-size:11.5px;padding:2px 9px;border-radius:99px;background:var(--bg);border:1px solid var(--line);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.bw-pill b{font-weight:600}.bw-dn{color:var(--ice)}.bw-up{color:var(--seed)}
+.c-reason{display:inline-block;font-size:10px;font-weight:700;padding:1px 6px;border-radius:99px;letter-spacing:.02em}
+.c-reason.rare{background:rgba(210,155,255,.16);color:#d29bff;border:1px solid rgba(210,155,255,.4)}
+.c-reason.rnd{background:rgba(191,246,255,.12);color:var(--ice);border:1px solid rgba(191,246,255,.35)}
+.c-reason.seed{background:rgba(255,179,71,.12);color:var(--seed);border:1px solid rgba(255,179,71,.35)}
+.c-ord{font-size:10px;color:var(--mute);font-variant-numeric:tabular-nums}
+.rare-strip{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 10px;padding:8px 10px;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.rare-chip{font-size:11px;padding:2px 8px;border-radius:6px;border:1px solid var(--line);background:var(--panel);display:inline-flex;align-items:center;gap:5px}
+.rare-chip.rare{border-color:rgba(210,155,255,.45)}.rare-chip.rnd{border-color:rgba(191,246,255,.35)}
+.sort-bar{display:flex;gap:6px;align-items:center;margin:8px 0 4px;flex-wrap:wrap}
+.sort-bar button{font-size:12px;padding:3px 10px}.sort-bar button.active{background:var(--ice);color:var(--bg);font-weight:700;border-color:var(--ice)}
+.m-tabs{display:flex;gap:8px;margin-bottom:14px;border-bottom:1px solid var(--line);padding-bottom:10px}
+.m-tab{font-size:13px;padding:5px 14px;border-radius:99px}.m-tab.active{background:var(--ice);color:var(--bg);font-weight:700;border-color:var(--ice)}
+.seed-picks{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.seed-chk{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:99px;background:var(--bg);border:1px solid var(--line);font-size:12.5px;cursor:pointer;user-select:none}
+.seed-chk input{accent-color:var(--seed);margin:0;cursor:pointer}
+.file-drop{display:block;border:1.5px dashed var(--line);border-radius:12px;padding:14px;text-align:center;background:var(--bg);cursor:pointer;transition:border-color .15s}
+.file-drop:hover{border-color:var(--ice)}
+.save-link{display:inline-flex;align-items:center;padding:1px 9px;border-radius:99px;border:1px solid rgba(255,179,71,.45);color:var(--seed);font-size:12px;text-decoration:none;background:rgba(255,179,71,.07)}
+.save-link:hover{background:var(--seed);color:var(--bg);font-weight:700}
+.ext-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 28px 0;padding:11px 16px;background:var(--panel);border:1px solid var(--line);border-radius:14px;font-size:13px}
+.ext-bar input,.ext-bar select{background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:5px 12px;color:var(--ink);font:inherit;font-size:13px}
+.tag.ext{color:#38ef7d;border-color:rgba(56,239,125,.45);background:rgba(56,239,125,.08)}
+.tag.you{color:var(--ice);border-color:var(--ice);background:rgba(191,246,255,.14);font-weight:700}
+@media(max-width:760px){
+  header,.legend,.ext-bar,nav,.wrap{padding-left:14px;padding-right:14px;margin-left:0;margin-right:0}
+  .ext-bar{margin:10px 14px 0}
+  .wrap{grid-template-columns:1fr}
+  aside .panel{position:static}
+}
 </style></head><body>
 <header>
  <div><h1>Swarm Lab<small>Pick a file on a peer and press Download. The tracker hands it a few neighbours, and chunks start moving. Click a coloured chunk to delete it, or kill a peer mid-transfer.</small></h1></div>
@@ -103,34 +136,60 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
  </div>
 </header>
 <nav id="tabs"></nav>
+<div id="ext-bar" class="ext-bar"></div>
 <div class="legend"><span><i style="background:var(--seed)"></i>chunk held (complete file)</span><span><i style="background:var(--leech)"></i>chunk held (still downloading)</span><span><i style="background:var(--ice)"></i>requested, in flight</span><span><i style="background:var(--empty)"></i>missing</span></div>
 <div class="wrap"><main id="main"></main><aside><div class="panel"><h2>Event log</h2><div class="log" id="log"></div></div></aside></div>
 
 <!-- Add File Modal -->
 <div id="file-modal" class="modal" style="display:none">
- <div class="modal-card">
-  <h2>Create New Swarm File</h2>
-  <p style="color:var(--mute);font-size:13px;margin:6px 0 16px;">Generate a real binary file with SHA-256 chunk manifest in the data directory and introduce it into the swarm.</p>
+ <div class="modal-card" style="max-width:560px">
+  <h2>Add File to Swarm</h2>
+  <p style="color:var(--mute);font-size:13px;margin:6px 0 12px;">Pick any real file from your PC, hash it into 256 KiB SHA-256 chunks, and choose which peers will seed it.</p>
+  <div class="m-tabs">
+   <button type="button" class="m-tab active" data-mtab="pc">Choose Real File from PC</button>
+   <button type="button" class="m-tab" data-mtab="gen">Generate Test File</button>
+  </div>
   <div style="display:flex;flex-direction:column;gap:14px;">
-   <label style="font-size:13px;color:var(--mute);">Preset file sizes:
-    <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;">
-     <button type="button" class="f-preset" data-sz="5">5 MB (20 chunks)</button>
-     <button type="button" class="f-preset active" data-sz="15">15 MB (60 chunks)</button>
-     <button type="button" class="f-preset" data-sz="25">25 MB (100 chunks)</button>
-     <button type="button" class="f-preset" data-sz="50">50 MB (200 chunks)</button>
-    </div>
-   </label>
-   <div style="display:flex;gap:16px;">
-    <label style="font-size:13px;color:var(--mute);flex:1;">Size in MiB:
-     <input id="new-file-size" type="number" min="1" max="200" value="15" style="background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:6px 14px;color:var(--ink);width:100%;margin-top:4px;">
+   <div id="mtab-pc" style="display:flex;flex-direction:column;gap:12px;">
+    <label class="file-drop">
+     <input id="pc-file-input" type="file" style="display:none">
+     <div id="pc-file-label" style="font-size:13px;color:var(--ice);font-weight:600;">Click to browse and choose a file from your PC</div>
+     <div style="font-size:11.5px;color:var(--mute);margin-top:4px;">Any file type (.mp4, .pdf, .zip, .png, .txt, etc.)</div>
     </label>
-    <label style="font-size:13px;color:var(--mute);flex:2;">File name (optional):
-     <input id="new-file-name" type="text" placeholder="e.g. video_clip.bin" style="background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:6px 14px;color:var(--ink);width:100%;margin-top:4px;">
+    <div style="text-align:center;font-size:11.5px;color:var(--mute);">— OR enter a local path directly (faster for large files) —</div>
+    <label style="font-size:13px;color:var(--mute);">Local file path on this PC:
+     <input id="pc-file-path" type="text" placeholder="e.g. /home/user/Videos/clip.mp4" style="background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:6px 14px;color:var(--ink);width:100%;margin-top:4px;box-sizing:border-box;">
+    </label>
+    <label style="font-size:13px;color:var(--mute);">Save in swarm as (optional):
+     <input id="pc-file-name" type="text" placeholder="Leave blank to keep original filename" style="background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:6px 14px;color:var(--ink);width:100%;margin-top:4px;box-sizing:border-box;">
     </label>
    </div>
-   <div style="display:flex;gap:10px;margin-top:8px;justify-content:flex-end;">
+   <div id="mtab-gen" style="display:none;flex-direction:column;gap:12px;">
+    <label style="font-size:13px;color:var(--mute);">Preset file sizes:
+     <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;">
+      <button type="button" class="f-preset" data-sz="5">5 MB (20 chunks)</button>
+      <button type="button" class="f-preset active" data-sz="15">15 MB (60 chunks)</button>
+      <button type="button" class="f-preset" data-sz="25">25 MB (100 chunks)</button>
+      <button type="button" class="f-preset" data-sz="50">50 MB (200 chunks)</button>
+     </div>
+    </label>
+    <div style="display:flex;gap:16px;">
+     <label style="font-size:13px;color:var(--mute);flex:1;">Size in MiB:
+      <input id="new-file-size" type="number" min="1" max="200" value="15" style="background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:6px 14px;color:var(--ink);width:100%;margin-top:4px;box-sizing:border-box;">
+     </label>
+     <label style="font-size:13px;color:var(--mute);flex:2;">File name (optional):
+      <input id="new-file-name" type="text" placeholder="e.g. video_clip.bin" style="background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:6px 14px;color:var(--ink);width:100%;margin-top:4px;box-sizing:border-box;">
+     </label>
+    </div>
+   </div>
+   <div>
+    <div style="font-size:13px;color:var(--mute);">Which peers should initially seed this file?</div>
+    <div id="modal-seed-peers" class="seed-picks"></div>
+   </div>
+   <div id="modal-err" style="display:none;color:var(--bad);font-size:12.5px;"></div>
+   <div style="display:flex;gap:10px;margin-top:4px;justify-content:flex-end;">
     <button type="button" id="modal-cancel">Cancel</button>
-    <button type="button" id="modal-submit" class="pri">Create & Introduce File</button>
+    <button type="button" id="modal-submit" class="pri">Add & Seed File</button>
    </div>
   </div>
  </div>
@@ -138,9 +197,34 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 
 <script>
 let F = {};
+const SEL = {};
+let MY_PEER_ID = localStorage.getItem('swarm_ext_peer_id') || '';
+const PENDING_AUTO_DL = {};
+let LAST_EXT_KEY = '';
 const $ = s => document.querySelector(s);
-let S = { peers: [], t: 0, paused: false, auto_heal: true, log: [], assign: [], view: 'swarm', inspect_peer: '', n: 0 };
+let S = { peers: [], t: 0, paused: false, auto_heal: true, log: [], assign: [], view: 'swarm', inspect_peer: '', inspect_sort: 'chunk', n: 0 };
 const byId = id => S.peers.find(p => p.id === id);
+const isJoinedPeer = () => Boolean(MY_PEER_ID && byId(MY_PEER_ID));
+const canControlPeer = pid => !isJoinedPeer() || pid === MY_PEER_ID;
+
+function fmtBps(bps) {
+  const B = (bps || 0) / 8;
+  if (B < 1024) return Math.round(B) + ' B/s';
+  if (B < 1048576) return (B / 1024).toFixed(1) + ' KB/s';
+  return (B / 1048576).toFixed(2) + ' MB/s';
+}
+
+function phaseBadge(st) {
+  if (!st || !st.want) return '';
+  const rf = st.rf_count || 4;
+  if (st.phase === 'random') {
+    return `<span class="tag phase-rnd" title="Bootstrap phase: picking first ${rf} chunks randomly">Random-first (${st.have.size}/${rf})</span>`;
+  }
+  if (st.phase === 'rarest') {
+    return `<span class="tag phase-rare" title="Picking rarest chunks across connected peers">Rarest-first</span>`;
+  }
+  return '';
+}
 
 const PEER_PALETTE = ['#ffb347', '#38ef7d', '#00f2fe', '#e056fd', '#ff758c', '#f9ca24', '#48dbfb', '#ff9ff3', '#54a0ff', '#5f27cd', '#1dd1a1', '#ee5253'];
 function peerColor(name) {
@@ -170,13 +254,18 @@ function applySnap(snap) {
   S.t = snap.t !== undefined ? snap.t : S.t;
   S.assign = snap.assign || [];
   S.log = snap.log || [];
+  if (snap.lan_ip) S.lan_ip = snap.lan_ip;
 
   const newPeers = snap.peers || [];
   newPeers.forEach(p => {
+    const remembered = SEL[p.id];
     const existing = byId(p.id);
-    if (existing && existing.sel && p.files && p.files[existing.sel]) {
+    if (remembered && F[remembered]) {
+      p.sel = remembered;
+    } else if (existing && existing.sel && F[existing.sel]) {
       p.sel = existing.sel;
-    } else if (!p.sel) {
+      SEL[p.id] = existing.sel;
+    } else if (!p.sel || !F[p.sel]) {
       p.sel = Object.keys(F)[0] || '';
     }
     for (const f in p.files) {
@@ -184,9 +273,28 @@ function applySnap(snap) {
       p.files[f].fly = p.files[f].fly || [];
       p.files[f].nb = p.files[f].nb || [];
       p.files[f].sources = p.files[f].sources || {};
+      p.files[f].chunk_meta = p.files[f].chunk_meta || {};
     }
   });
   S.peers = newPeers;
+  if (MY_PEER_ID) {
+    const me = byId(MY_PEER_ID);
+    if (me) {
+      for (const fname of Object.keys(PENDING_AUTO_DL)) {
+        const st = me.files && me.files[fname];
+        const total = F[fname] || 0;
+        if (st && total > 0 && st.have.size >= total) {
+          delete PENDING_AUTO_DL[fname];
+          const a = document.createElement('a');
+          a.href = `/api/ui/peer/file-download?peer_id=${encodeURIComponent(MY_PEER_ID)}&file=${encodeURIComponent(fname)}`;
+          a.download = fname;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        }
+      }
+    }
+  }
   render();
 }
 
@@ -199,28 +307,45 @@ const status = p => {
 
 function card(p) {
   const [lab, cls] = status(p);
+  const canCtl = canControlPeer(p.id);
   const rows = Object.keys(p.files || {}).map(f => {
     const st = p.files[f], N = F[f] || 1, full = st.have.size >= N, fly = new Set(st.fly.map(r => r.c));
     let cells = '';
     for (let c = 0; c < N; c++) {
       const h = st.have.has(c);
-      cells += `<i class="c ${h ? (full ? 's' : 'l') : fly.has(c) ? 'f' : ''}" data-a="chunk" data-p="${p.id}" data-f="${f}" data-c="${c}" title="chunk ${c}${h ? ': click to delete' : ''}"></i>`;
+      const clickAttr = canCtl ? `data-a="chunk" data-p="${p.id}" data-f="${f}" data-c="${c}"` : '';
+      cells += `<i class="c ${h ? (full ? 's' : 'l') : fly.has(c) ? 'f' : ''}" ${clickAttr} title="chunk ${c}${h && canCtl ? ': click to delete' : ''}"></i>`;
     }
     const nb = (st.nb || []).map(id => {
       const q = byId(id);
       return q && q.alive ? id : `<s>${id}</s>`;
     }).join(', ') || 'nobody yet';
     const cols = N <= 24 ? 12 : N <= 60 ? 10 : 20;
-    return `<div class="file"><div class="fh"><b>${f}</b><span>${st.have.size}/${N} chunks</span><button data-a="rm" data-p="${p.id}" data-f="${f}">Remove file</button></div><div class="grid" style="--n:${cols}">${cells}</div><div class="meta">${st.want ? 'Downloading from ' + nb + ' · ' + st.fly.length + '/5 requests in flight' : full ? 'Seeding · ' + p.up + ' chunks uploaded so far' : 'Idle. Press Download to start'}</div></div>`;
-  }).join('') || '<p class="empty">No files yet. Seed one, or ask the tracker for one.</p>';
+    const fPhase = phaseBadge(st);
+    const saveBtn = (full && canCtl) ? `<a class="save-link" href="/api/ui/peer/file-download?peer_id=${encodeURIComponent(p.id)}&file=${encodeURIComponent(f)}" title="Save ${f} from ${p.id} to your PC">Save ↓</a>` : '';
+    const rmBtn = canCtl ? `<button data-a="rm" data-p="${p.id}" data-f="${f}">Remove file</button>` : '';
+    return `<div class="file"><div class="fh"><b>${f}</b><span>${st.have.size}/${N} chunks</span>${fPhase}${saveBtn}${rmBtn}</div><div class="grid" style="--n:${cols}">${cells}</div><div class="meta">${st.want ? 'Downloading from ' + nb + ' · ' + st.fly.length + '/5 requests in flight' : full ? 'Seeding · ' + p.up + ' chunks uploaded so far' : 'Idle'}</div></div>`;
+  }).join('') || `<p class="empty">${canCtl ? 'No files yet. Seed one, or ask the tracker for one.' : 'No files on this peer yet.'}</p>`;
 
-  const opts = Object.keys(F).map(f => `<option ${p.sel === f ? 'selected' : ''}>${f}</option>`).join('');
-  return `<div class="card ${cls || 'idle'}"><div class="ph"><b style="cursor:pointer;" data-a="inspect" data-p="${p.id}" title="Click to view chunk provenance">${p.id}</b><span class="tag ${cls}">${lab}</span>${p.noisy ? '<span class="tag noisy">corrupts data</span>' : ''}<button class="tag inspect-btn" data-a="inspect" data-p="${p.id}" title="Inspect where ${p.id} got each chunk from">Provenance ↗</button><span class="sp"></span></div>${rows}
-  <div class="pf top"><select data-a="sel" data-p="${p.id}">${opts}</select><button data-a="seed" data-p="${p.id}">Give full copy</button><button class="pri" data-a="get" data-p="${p.id}">Download</button></div>
-  <div class="pf" style="margin-top:10px"><button data-a="${p.alive ? 'kill' : 'rev'}" data-p="${p.id}" class="${p.alive ? 'danger' : ''}">${p.alive ? 'Kill peer' : 'Bring back'}</button><button data-a="noisy" data-p="${p.id}">${p.noisy ? 'Stop corrupting' : 'Make noisy'}</button><button data-a="del" data-p="${p.id}">Delete</button></div></div>`;
+  const activeDl = Object.values(p.files || {}).find(st => st.want);
+  const peerPhase = activeDl ? phaseBadge(activeDl) : '';
+  const extBadge = p.external ? `<span class="tag ext" title="${p.client_ip ? 'IP: ' + p.client_ip : 'External device'}">${p.network_scope === 'external' ? 'External · Remote' : p.network_scope === 'external-cli' ? 'External · CLI' : 'External · LAN'} (G${p.group || 'B'})</span>` : '';
+  const youBadge = (MY_PEER_ID && p.id === MY_PEER_ID) ? '<span class="tag you">YOU</span>' : '';
+  const bwHtml = p.alive ? `<span class="bw-pill" title="Live download / upload throughput"><span class="bw-dn">↓ ${fmtBps(p.down_bps)}</span> · <span class="bw-up">↑ ${fmtBps(p.up_bps)}</span></span>` : '';
+  const fileKeys = Object.keys(F);
+  const opts = fileKeys.length
+    ? fileKeys.map(f => `<option value="${f}" ${p.sel === f ? 'selected' : ''}>${f}</option>`).join('')
+    : '<option value="">No files yet (+ Add file)</option>';
+  const noFiles = fileKeys.length === 0 ? 'disabled' : '';
+  const controlsHtml = canCtl
+    ? `<div class="pf top"><select data-a="sel" data-p="${p.id}" ${noFiles}>${opts}</select><button data-a="seed" data-p="${p.id}" ${noFiles}>Give full copy</button><button class="pri" data-a="get" data-p="${p.id}" ${noFiles}>Download</button></div>
+       <div class="pf" style="margin-top:10px"><button data-a="${p.alive ? 'kill' : 'rev'}" data-p="${p.id}" class="${p.alive ? 'danger' : ''}">${p.alive ? 'Kill peer' : 'Bring back'}</button><button data-a="noisy" data-p="${p.id}">${p.noisy ? 'Stop corrupting' : 'Make noisy'}</button><button data-a="del" data-p="${p.id}">Delete</button></div>`
+    : `<div class="meta" style="margin-top:10px;font-style:italic;">Read-only view · You can only control your own peer (${MY_PEER_ID})</div>`;
+  return `<div class="card ${cls || 'idle'}"><div class="ph"><b style="cursor:pointer;" data-a="inspect" data-p="${p.id}" title="Click to view chunk provenance">${p.id}</b>${youBadge}<span class="tag ${cls}">${lab}</span>${extBadge}${peerPhase}${p.noisy ? '<span class="tag noisy">corrupts data</span>' : ''}${bwHtml}<button class="tag inspect-btn" data-a="inspect" data-p="${p.id}" title="Inspect where ${p.id} got each chunk from">Provenance ↗</button><span class="sp"></span></div>${rows}${controlsHtml}</div>`;
 }
 
 function tracker() {
+  const showDel = !isJoinedPeer();
   return `<div class="tr">` + Object.keys(F).map(f => {
     const N = F[f] || 1, live = S.peers.filter(p => p.alive && p.files && p.files[f] && p.files[f].have.size > 0);
     let bars = '';
@@ -232,7 +357,7 @@ function tracker() {
       const s = p.files[f];
       return `<tr><td>${p.id}</td><td>${s.have.size >= N ? 'Seed' : 'Leecher'}</td><td>${Math.round(s.have.size / N * 100)}%</td><td>${p.up}</td></tr>`;
     }).join('') || '<tr><td colspan=4>Nobody is sharing this file.</td></tr>';
-    return `<div class="panel"><h2>${f}</h2><p class="note">Copies of each chunk across the swarm. Orange means a single copy, red means the chunk is gone and nobody can finish.</p><div class="avail">${bars}</div><table><tr><th>Peer</th><th>Role</th><th>Has</th><th>Uploaded</th></tr>${rows}</table></div>`;
+    return `<div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;"><h2 style="margin:0">${f}</h2>${showDel ? `<button class="danger" data-a="delswarmfile" data-f="${f}" style="font-size:12px;padding:2px 10px;">Delete from swarm</button>` : ''}</div><p class="note">Copies of each chunk across the swarm. Orange means a single copy, red means the chunk is gone and nobody can finish.</p><div class="avail">${bars}</div><table><tr><th>Peer</th><th>Role</th><th>Has</th><th>Uploaded</th></tr>${rows}</table></div>`;
   }).join('') +
   `<div class="panel"><h2>What the tracker handed out</h2><p class="note">The tracker only introduces peers. It never touches the file.</p>${(S.assign || []).map(a => `<div>${a.p} asked for <b>${a.f}</b> → ${(a.l || []).join(', ') || 'nobody'}</div>`).join('') || '<p class="empty">No requests yet.</p>'}</div></div>`;
 }
@@ -282,30 +407,90 @@ function peerInspect(p) {
       return `<span class="prov-badge"><span class="prov-dot" style="background:${peerColor(src)}"></span><b>${src}</b> · ${count} chunks (${pct.toFixed(0)}%)</span>`;
     }).join('');
 
-    let boxes = '';
+    const cMeta = st.chunk_meta || {};
+    let rndCnt = 0, rareCnt = 0, seedCnt = 0;
+    const acquiredList = [];
     for (let c = 0; c < N; c++) {
+      if (st.have.has(c)) {
+        const m = cMeta[c] || {};
+        const r = m.reason || 'seed';
+        if (r === 'random') rndCnt++;
+        else if (r === 'rarest') rareCnt++;
+        else seedCnt++;
+        if (m.order !== undefined) acquiredList.push({ c, ...m });
+      }
+    }
+    acquiredList.sort((a, b) => (a.order || 0) - (b.order || 0));
+
+    const firstAcquired = acquiredList.filter(x => x.reason !== 'seed').slice(0, 10);
+    const timelineHtml = firstAcquired.length ? `<div class="rare-strip">
+      <span style="font-size:11px;color:var(--mute);align-self:center;margin-right:4px;">First acquired:</span>
+      ${firstAcquired.map(x => {
+        const isRare = x.reason === 'rarest';
+        const availTxt = x.avail !== null && x.avail !== undefined ? ` · ${x.avail} peer${x.avail === 1 ? '' : 's'}` : '';
+        return `<span class="rare-chip ${isRare ? 'rare' : 'rnd'}" title="Acquired #${x.order} from ${x.src} (${isRare ? 'picked because rarest' + availTxt : 'random-first bootstrap'})"><b>#${x.order}</b> Chunk ${x.c} <span class="c-reason ${isRare ? 'rare' : 'rnd'}">${isRare ? 'RAREST' + availTxt : 'RANDOM'}</span></span>`;
+      }).join('')}
+    </div>` : '';
+
+    const indices = Array.from({ length: N }, (_, i) => i);
+    if (S.inspect_sort === 'order') {
+      indices.sort((a, b) => {
+        const oa = (cMeta[a] && cMeta[a].order) || (st.have.has(a) ? 99999 : fly.has(a) ? 999998 : 999999);
+        const ob = (cMeta[b] && cMeta[b].order) || (st.have.has(b) ? 99999 : fly.has(b) ? 999998 : 999999);
+        return oa !== ob ? oa - ob : a - b;
+      });
+    }
+
+    let boxes = '';
+    for (const c of indices) {
       const h = st.have.has(c), inflight = fly.has(c);
+      const m = cMeta[c] || {};
       const src = (st.sources && st.sources[c]) || (h ? 'seed origin' : inflight ? 'in-flight' : 'missing');
       const boxCls = inflight ? 'flight' : h ? 'held' : 'miss';
       const col = peerColor(src);
-      boxes += `<div class="c-box ${boxCls}" data-a="chunk" data-p="${p.id}" data-f="${f}" data-c="${c}" title="Chunk ${c}: from ${src}${h ? ' (click to delete)' : ''}" style="${h ? `border-left-color:${col};` : ''}">
-        <div style="display:flex;justify-content:space-between;align-items:center;">
+      const reason = m.reason || (h ? 'seed' : '');
+      const availTxt = (m.avail !== null && m.avail !== undefined) ? ` (${m.avail}p)` : '';
+      const reasonBadge = h
+        ? (reason === 'rarest'
+            ? `<span class="c-reason rare" title="Picked by rarest-first (${m.avail ?? '?'} peer(s) had it)">RAREST${availTxt}</span>`
+            : reason === 'random'
+              ? `<span class="c-reason rnd" title="Picked during random-first bootstrap">RANDOM</span>`
+              : `<span class="c-reason seed">SEED</span>`)
+        : '';
+      const ordBadge = (h && m.order) ? `<span class="c-ord">#${m.order}</span>` : '';
+      const canCtl = canControlPeer(p.id);
+      const clickAttr = canCtl ? `data-a="chunk" data-p="${p.id}" data-f="${f}" data-c="${c}"` : '';
+      boxes += `<div class="c-box ${boxCls}" ${clickAttr} title="Chunk ${c}: from ${src}${h ? ' · ' + reason + (m.order ? ' · acquired #' + m.order : '') + (canCtl ? ' (click to delete)' : '') : ''}" style="${h ? `border-left-color:${col};` : ''}${canCtl ? '' : 'cursor:default;'}">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
           <span class="c-idx">Chunk #${c}</span>
-          ${h ? `<span style="font-size:10px;color:var(--mute)">256 KiB</span>` : ''}
+          ${ordBadge}
         </div>
         <div class="c-src" style="color:${h ? col : 'var(--mute)'}">${h ? '← ' + src : inflight ? '⚡ in flight' : 'missing'}</div>
+        ${h ? `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:2px;">${reasonBadge}<span style="font-size:10px;color:var(--mute)">256 KiB</span></div>` : ''}
       </div>`;
     }
+
+    const strategySummary = (rndCnt + rareCnt > 0)
+      ? `<span style="font-size:12px;color:var(--mute);margin-left:8px;">(${rndCnt} random-first · ${rareCnt} rarest-first)</span>`
+      : '';
+    const canCtlFile = canControlPeer(p.id);
 
     return `<div class="file" style="margin-top:16px;">
       <div class="fh">
         <b>${f}</b>
-        <span>${st.have.size}/${N} chunks held (${Math.round(st.have.size / N * 100)}%)</span>
-        <button data-a="rm" data-p="${p.id}" data-f="${f}">Remove file</button>
+        <span>${st.have.size}/${N} chunks held (${Math.round(st.have.size / N * 100)}%) ${strategySummary}</span>
+        ${phaseBadge(st)}
+        ${canCtlFile ? `<button data-a="rm" data-p="${p.id}" data-f="${f}">Remove file</button>` : ''}
       </div>
       <div class="prov-bar">${slices}</div>
       <div class="prov-legend">${badges}</div>
-      <div style="font-size:12px;color:var(--mute);margin:8px 0 4px;">Click any chunk box to delete it from disk (tests healing vs non-healing):</div>
+      ${timelineHtml}
+      <div class="sort-bar">
+        <span style="font-size:12px;color:var(--mute);">Order:</span>
+        <button data-a="isort" data-v="chunk" class="${S.inspect_sort === 'chunk' ? 'active' : ''}">Chunk #</button>
+        <button data-a="isort" data-v="order" class="${S.inspect_sort === 'order' ? 'active' : ''}">Acquisition Order (First → Last)</button>
+        <span style="font-size:12px;color:var(--mute);margin-left:auto;">${canCtlFile ? 'Click any chunk to delete it' : 'Read-only provenance view'}</span>
+      </div>
       <div class="inspect-grid">${boxes}</div>
     </div>`;
   }).join('') || '<p class="empty">This peer does not have any active files. Seed or download one from the All Peers tab.</p>';
@@ -330,7 +515,52 @@ function peerInspect(p) {
   <div class="panel">${filesHtml}</div>`;
 }
 
+function renderExtBar() {
+  const bar = $('#ext-bar');
+  if (!bar) return;
+  if (bar.contains(document.activeElement)) return;
+  const me = MY_PEER_ID ? byId(MY_PEER_ID) : null;
+  const fKeys = Object.keys(F);
+  const key = JSON.stringify([me ? me.id : '', me ? me.group : '', me ? me.network_scope : '', fKeys, S.lan_ip || '', Object.keys(PENDING_AUTO_DL)]);
+  if (key === LAST_EXT_KEY) return;
+  LAST_EXT_KEY = key;
+
+  const lanHint = S.lan_ip ? `<span style="color:var(--mute);font-size:12px;margin-left:auto;">Share URL on Wi-Fi: <b style="color:var(--ice)">http://${S.lan_ip}:${location.port || 8080}</b></span>` : '';
+
+  if (!me) {
+    const isRemote = location.hostname !== '127.0.0.1' && location.hostname !== 'localhost';
+    bar.innerHTML = `<b style="color:var(--ice)">Join as Peer:</b>
+      <input id="ext-name" type="text" placeholder="Your name (e.g. phone-1)" style="width:185px;">
+      <select id="ext-scope">
+        <option value="lan" ${!isRemote ? 'selected' : ''}>Same Network (LAN · Group B)</option>
+        <option value="external" ${isRemote ? 'selected' : ''}>Different Network (External · Group C)</option>
+      </select>
+      <button id="ext-join" class="pri" type="button">Join Swarm as Peer</button>
+      ${lanHint}`;
+    return;
+  }
+
+  const opts = fKeys.length
+    ? fKeys.map(f => `<option value="${f}">${f}</option>`).join('')
+    : '<option value="">No files in swarm yet</option>';
+  const noFiles = fKeys.length === 0 ? 'disabled' : '';
+  const pendingTxt = Object.keys(PENDING_AUTO_DL).length ? ` <span style="color:var(--ice);font-size:12px;">Downloading ${Object.keys(PENDING_AUTO_DL).join(', ')}...</span>` : '';
+  bar.innerHTML = `<span class="tag you">YOU: ${me.id}</span>
+    <span class="tag ext">${me.network_scope === 'external' ? 'Different Network' : 'Same Network (LAN)'} · Group ${me.group || 'B'}</span>
+    <select id="ext-dl-sel" ${noFiles}>${opts}</select>
+    <button id="ext-dl-btn" class="pri" type="button" ${noFiles}>Request & Download to Device</button>
+    <button id="ext-seed-btn" type="button">Seed File from This Device</button>
+    <button id="ext-leave" type="button">Switch / Leave</button>
+    ${pendingTxt}${lanHint}`;
+}
+
 function render() {
+  renderExtBar();
+  const joined = isJoinedPeer();
+  document.querySelectorAll('.ctl > label, #autoheal, #pause, #add, #reset').forEach(el => {
+    el.style.display = joined ? 'none' : '';
+  });
+  $('#addfile').textContent = joined ? '+ Add file to my peer' : '+ Add file';
   const a = document.activeElement;
   if (a && a.tagName === 'SELECT') return;
   const tabs = [
@@ -362,10 +592,16 @@ function render() {
 }
 
 // Interactive API dispatch
+function apiHeaders(extra) {
+  const h = Object.assign({}, extra || {});
+  if (isJoinedPeer()) h['X-Swarm-Peer'] = MY_PEER_ID;
+  return h;
+}
+
 function post(url, data) {
   return fetch(url, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: apiHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(data || {})
   }).then(r => r.json()).then(applySnap).catch(err => console.error(err));
 }
@@ -377,6 +613,9 @@ document.addEventListener('click', e => {
 
   if (a === 'tab') {
     S.view = b.dataset.v;
+    render();
+  } else if (a === 'isort') {
+    S.inspect_sort = b.dataset.v;
     render();
   } else if (a === 'inspect') {
     S.inspect_peer = b.dataset.p;
@@ -398,12 +637,16 @@ document.addEventListener('click', e => {
     post('/api/ui/peer/noisy', { peer_id: b.dataset.p });
   } else if (a === 'del') {
     post('/api/ui/peer/delete', { peer_id: b.dataset.p });
+  } else if (a === 'delswarmfile') {
+    post('/api/ui/file/delete', { file: f });
   }
 });
 
 document.addEventListener('change', e => {
   if (e.target.dataset.a === 'sel') {
-    const p = byId(e.target.dataset.p);
+    const pid = e.target.dataset.p;
+    SEL[pid] = e.target.value;
+    const p = byId(pid);
     if (p) p.sel = e.target.value;
     e.target.blur();
     render();
@@ -438,8 +681,84 @@ $('#reset').onclick = () => {
   post('/api/ui/reset', {});
 };
 
-// Modal controls for adding files
+// Modal controls for adding real or generated files
+let modalMode = 'pc';
+
+function renderModalSeedPeers(preferPeerId) {
+  const box = $('#modal-seed-peers');
+  if (isJoinedPeer()) {
+    box.innerHTML = `<span class="tag you">Only your peer (${MY_PEER_ID}) will seed this file</span>`;
+    return;
+  }
+  if (!S.peers.length) {
+    box.innerHTML = '<span style="font-size:12px;color:var(--mute);">No peers exist yet.</span>';
+    return;
+  }
+  const target = preferPeerId || MY_PEER_ID || 'seed-1';
+  box.innerHTML = S.peers.map((p, idx) => {
+    const chk = (p.id === target || (!byId(target) && idx === 0)) ? 'checked' : '';
+    return `<label class="seed-chk"><input type="checkbox" value="${p.id}" ${chk}><span>${p.id}</span></label>`;
+  }).join('');
+}
+
+document.addEventListener('click', async e => {
+  if (e.target && e.target.id === 'ext-join') {
+    const nm = ($('#ext-name').value || '').trim();
+    const sc = $('#ext-scope').value;
+    const res = await fetch('/api/ui/external/join', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ peer_id: nm, network_scope: sc })
+    });
+    const data = await res.json();
+    if (data.ok && data.peer_id) {
+      MY_PEER_ID = data.peer_id;
+      localStorage.setItem('swarm_ext_peer_id', MY_PEER_ID);
+      LAST_EXT_KEY = '';
+      applySnap(data);
+    }
+  } else if (e.target && e.target.id === 'ext-dl-btn') {
+    const fname = $('#ext-dl-sel').value;
+    if (!fname || !MY_PEER_ID) return;
+    PENDING_AUTO_DL[fname] = true;
+    LAST_EXT_KEY = '';
+    post('/api/ui/peer/download', { peer_id: MY_PEER_ID, file: fname });
+  } else if (e.target && e.target.id === 'ext-seed-btn') {
+    $('#modal-err').style.display = 'none';
+    renderModalSeedPeers(MY_PEER_ID);
+    $('#file-modal').style.display = 'flex';
+  } else if (e.target && e.target.id === 'ext-leave') {
+    MY_PEER_ID = '';
+    localStorage.removeItem('swarm_ext_peer_id');
+    LAST_EXT_KEY = '';
+    renderExtBar();
+  }
+});
+
+document.querySelectorAll('.m-tab').forEach(btn => {
+  btn.onclick = () => {
+    modalMode = btn.dataset.mtab;
+    document.querySelectorAll('.m-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    $('#mtab-pc').style.display = modalMode === 'pc' ? 'flex' : 'none';
+    $('#mtab-gen').style.display = modalMode === 'gen' ? 'flex' : 'none';
+    $('#modal-err').style.display = 'none';
+  };
+});
+
+$('#pc-file-input').onchange = e => {
+  const f = e.target.files && e.target.files[0];
+  if (f) {
+    const kb = f.size >= 1048576 ? (f.size / 1048576).toFixed(2) + ' MB' : Math.max(1, Math.round(f.size / 1024)) + ' KB';
+    $('#pc-file-label').textContent = `Selected: ${f.name} (${kb})`;
+  } else {
+    $('#pc-file-label').textContent = 'Click to browse and choose a file from your PC';
+  }
+};
+
 $('#addfile').onclick = () => {
+  $('#modal-err').style.display = 'none';
+  renderModalSeedPeers();
   $('#file-modal').style.display = 'flex';
 };
 
@@ -455,10 +774,66 @@ document.querySelectorAll('.f-preset').forEach(btn => {
   };
 });
 
-$('#modal-submit').onclick = () => {
+$('#modal-submit').onclick = async () => {
+  const errEl = $('#modal-err');
+  errEl.style.display = 'none';
+  const seedPeers = isJoinedPeer()
+    ? [MY_PEER_ID]
+    : Array.from(document.querySelectorAll('#modal-seed-peers input:checked')).map(el => el.value);
+
+  if (modalMode === 'pc') {
+    const fileInput = $('#pc-file-input');
+    const localPath = ($('#pc-file-path').value || '').trim();
+    const customName = ($('#pc-file-name').value || '').trim();
+
+    if (fileInput.files && fileInput.files[0]) {
+      const fd = new FormData();
+      fd.append('file', fileInput.files[0]);
+      if (customName) fd.append('name', customName);
+      fd.append('seed_peers', JSON.stringify(seedPeers));
+      const res = await fetch('/api/ui/file/upload', { method: 'POST', headers: apiHeaders(), body: fd });
+      const data = await res.json();
+      if (!data.ok) {
+        errEl.textContent = data.error || 'Upload failed';
+        errEl.style.display = 'block';
+        return;
+      }
+      applySnap(data);
+      fileInput.value = '';
+      $('#pc-file-label').textContent = 'Click to browse and choose a file from your PC';
+      $('#pc-file-path').value = '';
+      $('#pc-file-name').value = '';
+      $('#file-modal').style.display = 'none';
+      return;
+    }
+
+    if (localPath) {
+      const res = await fetch('/api/ui/file/import-path', {
+        method: 'POST',
+        headers: apiHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ path: localPath, name: customName, seed_peers: seedPeers })
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        errEl.textContent = data.error || 'Could not import file path';
+        errEl.style.display = 'block';
+        return;
+      }
+      applySnap(data);
+      $('#pc-file-path').value = '';
+      $('#pc-file-name').value = '';
+      $('#file-modal').style.display = 'none';
+      return;
+    }
+
+    errEl.textContent = 'Please browse a file from your PC or enter a local file path.';
+    errEl.style.display = 'block';
+    return;
+  }
+
   const sz = parseInt($('#new-file-size').value, 10) || 10;
   const nm = ($('#new-file-name').value || '').trim();
-  post('/api/ui/file/create', { size_mb: sz, name: nm });
+  post('/api/ui/file/create', { size_mb: sz, name: nm, seed_peers: seedPeers });
   $('#file-modal').style.display = 'none';
   $('#new-file-name').value = '';
 };

@@ -72,6 +72,9 @@ class PeerNode:
         self._last_up_bytes = 0
         self._last_down_bytes = 0
         self._last_rate_t = time.monotonic()
+        self.up_rate_bps: float = 0.0
+        self.down_rate_bps: float = 0.0
+        self.pending_pick_info: dict[int, dict[str, object]] = {}
 
         self.hash_fail = 0
         self.rerequests = 0
@@ -95,6 +98,7 @@ class PeerNode:
             "uploaded": self.total_up_bytes,
             "downloaded": self.total_down_bytes,
             "left": self.storage.bytes_left,
+            "bitfield": self.storage.bitfield_hex(),
         }
         if self.advertised_ip:
             params["ip"] = self.advertised_ip
@@ -251,15 +255,17 @@ class PeerNode:
         in_flight_all = self._in_flight_all()
         all_conns = list(self.conns.values())
         while len(conn.in_flight) < self.cfg.peer.pipeline_depth:
-            chosen = self.picker.pick_for_connection(
+            res = self.picker.pick_with_reason(
                 conn=conn,
                 all_conns=all_conns,
                 have=self.storage.have,
                 in_flight_all=in_flight_all,
                 bad_sources=self.bad_sources,
             )
-            if chosen is None:
+            if res is None:
                 break
+            chosen, reason, avail = res
+            self.pending_pick_info[chosen] = {"reason": reason, "avail": avail}
             in_flight_all.add(chosen)
             conn.send_request(chosen)
 
@@ -270,6 +276,8 @@ class PeerNode:
             dt = max(now - self._last_rate_t, 1e-3)
             up_rate = ((self.total_up_bytes - self._last_up_bytes) * 8.0) / dt
             down_rate = ((self.total_down_bytes - self._last_down_bytes) * 8.0) / dt
+            self.up_rate_bps = up_rate
+            self.down_rate_bps = down_rate
             self._last_up_bytes = self.total_up_bytes
             self._last_down_bytes = self.total_down_bytes
             self._last_rate_t = now

@@ -19,6 +19,7 @@ class PeerEntry:
     uploaded: int
     downloaded: int
     left: int
+    bitfield: str = ""
 
     def to_public_dict(self) -> dict:
         return {
@@ -55,6 +56,7 @@ class SwarmTable:
         uploaded: int,
         downloaded: int,
         left: int,
+        bitfield: str = "",
     ) -> tuple[dict, list[dict]]:
         """Update peer entry and return (response_dict, swarm_snapshot)."""
         now = time.time()
@@ -74,6 +76,7 @@ class SwarmTable:
                     uploaded=uploaded,
                     downloaded=downloaded,
                     left=left,
+                    bitfield=bitfield,
                 )
 
             complete = sum(1 for p in table.values() if p.role == "seed")

@@ -67,6 +67,7 @@ def create_tracker_app(
 
         group = request.args.get("group", "B")
         event = request.args.get("event", "")
+        bitfield = request.args.get("bitfield", "")
 
         resp, snapshot = table.announce(
             file_id=file_id,
@@ -78,6 +79,7 @@ def create_tracker_app(
             uploaded=uploaded,
             downloaded=downloaded,
             left=left,
+            bitfield=bitfield,
         )
         if telemetry is not None:
             telemetry.emit(

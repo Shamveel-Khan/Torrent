@@ -176,6 +176,7 @@ def cmd_dashboard(args: argparse.Namespace) -> int:
 def cmd_ui(args: argparse.Namespace) -> int:
     return run_ui(
         args.config_obj,
+        host=args.host,
         port=args.port,
         tracker_port=args.tracker_port,
         open_browser=not args.no_browser,
@@ -343,6 +344,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     # ui (Swarm Lab interactive panel)
     p_ui = sub.add_parser("ui", help="Start the interactive Swarm Lab control panel")
+    p_ui.add_argument("--host", default="0.0.0.0", help="Host/interface to bind UI & tracker (default: 0.0.0.0)")
     p_ui.add_argument("--port", type=int, default=8080, help="Port to serve the UI (default: 8080)")
     p_ui.add_argument("--tracker-port", type=int, default=5000, help="Port for background tracker (default: 5000)")
     p_ui.add_argument("--no-browser", action="store_true", help="Do not open browser automatically")
