@@ -28,6 +28,13 @@ python -m venv .venv
 
 ---
 
+## Demo video link
+* https://drive.google.com/file/d/1V93ULsg0ASQX9QV87mG-XB95MYMy-fqr/view?usp=sharing
+
+## Technical report
+* Torrent\docs\P2P_Swarm_Technical_Report.pdf
+
+
 ## Swarm Lab (Interactive P2P Control Panel)
 
 Launch the real-time interactive swarm sandbox:
