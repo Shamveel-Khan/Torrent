@@ -19,9 +19,11 @@ bash scripts/setup.sh           # creates .venv, pip install, downloads D3+Plotl
 ### Windows (PowerShell)
 
 ```powershell
-git clone <repo>; cd p2pswarm
-.\scripts\setup.ps1
-.\.venv\Scripts\python.exe -m swarm dashboard --backend emulation
+git clone https://github.com/Shamveel-Khan/Torrent.git
+python -m venv .venv
+.\.venv\Scripts\pip.exe install -r requirements.txt
+.venv/bin/python -m swarm ui --port 8080
+
 ```
 
 ---
